@@ -1,0 +1,8 @@
+{
+  "executionEnvironments": [
+    {
+      "root": "test",
+      "extraPaths": ["app"]
+    }
+  ]
+}

@@ -1,0 +1,367 @@
+[
+    {
+        "type": "rule",
+        "topic": "products_id",
+        "rule": "products tiene 'id' (PK) y 'producto_id' (identificador real). JOINs usar SIEMPRE 'producto_id'."
+    },
+    {
+        "type": "rule",
+        "topic": "ventas_detalle",
+        "rule": "Para ventas: ventas -> detalle_venta (venta_id) -> products (producto_id). 'cantidad' está en detalle_venta."
+    },
+    {
+        "type": "rule",
+        "topic": "ganancia",
+        "rule": "Ganancia neta = SUM(detalle_venta.cantidad * precio_unitario) - SUM(inventories.costo_compra)."
+    },
+    {
+        "type": "rule",
+        "topic": "categoria",
+        "rule": "Para categoría: JOIN products -> categorias ON categoria_id = id. USAR categorias.nombre = '{categoria}'."
+    },
+    {
+        "type": "rule",
+        "topic": "proveedor",
+        "rule": "Para proveedor: WHERE inventories.proveedores LIKE '%{proveedor}%' COLLATE NOCASE."
+    },
+    {
+        "type": "rule",
+        "topic": "costo_unitario",
+        "rule": "costo_unitario = costo_compra / NULLIF(COALESCE(cantidad_libras, cantidad_paquetes, cantidad_unidades), 0)"
+    },
+    {
+        "type": "rule",
+        "topic": "fechas",
+        "rule": "strftime('%Y', fecha) para años, strftime('%m', fecha) para meses."
+    },
+    {
+        "type": "example",
+        "question": "Top 5 productos más vendidos por cantidad",
+        "reasoning": "Necesito unir products con detalle_venta usando producto_id, agrupar por producto, sumar cantidades vendidas, ordenar descendente y limitar a 5.",
+        "sql": "SELECT p.nombre, SUM(dv.cantidad) AS total FROM products p JOIN detalle_venta dv ON p.producto_id = dv.producto_id GROUP BY p.producto_id ORDER BY total DESC LIMIT 5;"
+    },
+    {
+        "type": "example",
+        "question": "Total de ventas de la categoria pollo",
+        "reasoning": "Debo unir categorias -> products -> detalle_venta. Filtrar por categorias.nombre = 'pollo' COLLATE NOCASE. Calcular total como SUM(cantidad * precio_unitario).",
+        "sql": "SELECT c.nombre AS categoria, SUM(dv.cantidad * dv.precio_unitario) AS total_ventas FROM categorias c JOIN products p ON c.id = p.categoria_id JOIN detalle_venta dv ON p.producto_id = dv.producto_id WHERE c.nombre = 'pollo' COLLATE NOCASE GROUP BY c.id;"
+    },
+    {
+        "type": "example",
+        "question": "Ventas de pollo en enero 2025",
+        "reasoning": "Unir categorias -> products -> detalle_venta -> ventas. Filtrar categoría 'pollo' COLLATE NOCASE y fecha entre '2025-01-01' y '2025-01-31' usando ventas.fecha.",
+        "sql": "SELECT c.nombre AS categoria, SUM(dv.cantidad * dv.precio_unitario) AS total FROM categorias c JOIN products p ON c.id = p.categoria_id JOIN detalle_venta dv ON p.producto_id = dv.producto_id JOIN ventas v ON dv.venta_id = v.id WHERE c.nombre = 'pollo' COLLATE NOCASE AND v.fecha BETWEEN '2025-01-01' AND '2025-01-31' GROUP BY c.id;"
+    },
+    {
+        "type": "example",
+        "question": "Productos de la categoria res",
+        "reasoning": "Simple JOIN entre products y categorias usando categoria_id. Filtrar por categorias.nombre = 'res' COLLATE NOCASE.",
+        "sql": "SELECT p.nombre FROM products p JOIN categorias c ON p.categoria_id = c.id WHERE c.nombre = 'res' COLLATE NOCASE;"
+    },
+        {
+            "type": "example",
+            "question": "Cuántas libras de posta de corona se vendieron en el 2025",
+            "reasoning": "Sumar la cantidad de productos vendidos filtrando por nombre y año",
+            "sql": "SELECT SUM(dv.cantidad) FROM detalle_venta dv JOIN products p ON dv.producto_id = p.producto_id WHERE p.nombre = 'Posta de Corona' AND strftime('%Y', dv.created_at) = '2025';"
+        },
+        {
+            "type": "example",
+            "question": "Cuántas libras de pechuga se han vendido",
+            "reasoning": "Sumar cantidad de productos vendidos filtrando por nombre de producto",
+            "sql": "SELECT SUM(dv.cantidad) FROM detalle_venta dv JOIN products p ON dv.producto_id = p.producto_id WHERE p.nombre LIKE '%pechuga%' COLLATE NOCASE;"
+        },
+        {
+            "type": "example",
+            "question": "Ventas totales de libras de pollo en enero 2025",
+            "reasoning": "Sumar cantidad de productos vendidos filtrando por categoría y mes",
+            "sql": "SELECT SUM(dv.cantidad) FROM detalle_venta dv JOIN products p ON dv.producto_id = p.producto_id JOIN categorias c ON p.categoria_id = c.id WHERE c.nombre = 'pollo' AND strftime('%Y-%m', dv.created_at) = '2025-01';"
+        },
+        {
+            "type": "example",
+            "question": "Top 5 productos más vendidos por libras en 2025",
+            "reasoning": "Agrupar por producto y ordenar por cantidad vendida",
+            "sql": "SELECT p.nombre, SUM(dv.cantidad) AS libras_vendidas FROM detalle_venta dv JOIN products p ON dv.producto_id = p.producto_id WHERE strftime('%Y', dv.created_at) = '2025' GROUP BY p.producto_id ORDER BY libras_vendidas DESC LIMIT 5;"
+        },
+        {
+            "type": "example",
+            "question": "Cuántas libras de carne se vendieron el mes pasado",
+            "reasoning": "Sumar cantidad filtrando por categoría y mes anterior",
+            "sql": "SELECT SUM(dv.cantidad) FROM detalle_venta dv JOIN products p ON dv.producto_id = p.producto_id JOIN categorias c ON p.categoria_id = c.id WHERE c.nombre = 'carnes' AND strftime('%Y-%m', dv.created_at) = strftime('%Y-%m', date('now', '-1 month'));"
+        },
+        {
+            "type": "example",
+            "question": "Libras vendidas de productos de cerdo en 2024",
+            "reasoning": "Sumar cantidad filtrando por categoría y año",
+            "sql": "SELECT SUM(dv.cantidad) FROM detalle_venta dv JOIN products p ON dv.producto_id = p.producto_id JOIN categorias c ON p.categoria_id = c.id WHERE c.nombre = 'cerdo' AND strftime('%Y', dv.created_at) = '2024';"
+        },
+        {
+            "type": "example",
+            "question": "Cuántas libras de res se vendieron en diciembre 2025",
+            "reasoning": "Sumar cantidad filtrando por nombre de producto y mes específico",
+            "sql": "SELECT SUM(dv.cantidad) FROM detalle_venta dv JOIN products p ON dv.producto_id = p.producto_id WHERE p.nombre LIKE '%res%' COLLATE NOCASE AND strftime('%Y-%m', dv.created_at) = '2025-12';"
+        },
+        {
+            "type": "example",
+            "question": "Libras totales vendidas por categoria en 2025",
+            "reasoning": "Agrupar por categoría y sumar cantidad vendida",
+            "sql": "SELECT c.nombre, SUM(dv.cantidad) AS libras_vendidas FROM detalle_venta dv JOIN products p ON dv.producto_id = p.producto_id JOIN categorias c ON p.categoria_id = c.id WHERE strftime('%Y', dv.created_at) = '2025' GROUP BY c.id ORDER BY libras_vendidas DESC;"
+        },
+        {
+            "type": "example",
+            "question": "Cuantas libras de embutidos se vendieron el año pasado",
+            "reasoning": "Sumar cantidad filtrando por categoría y año anterior",
+            "sql": "SELECT SUM(dv.cantidad) FROM detalle_venta dv JOIN products p ON dv.producto_id = p.producto_id JOIN categorias c ON p.categoria_id = c.id WHERE c.nombre = 'embutidos' AND strftime('%Y', dv.created_at) = strftime('%Y', date('now', '-1 year'));"
+        },
+        {
+            "type": "example",
+            "question": "Libras vendidas de productos de mar en verano 2025",
+            "reasoning": "Sumar cantidad filtrando por categoría y meses de verano",
+            "sql": "SELECT SUM(dv.cantidad) FROM detalle_venta dv JOIN products p ON dv.producto_id = p.producto_id JOIN categorias c ON p.categoria_id = c.id WHERE c.nombre = 'pescados y mariscos' AND strftime('%Y-%m', dv.created_at) IN ('2025-06', '2025-07', '2025-08');"
+        },
+        {
+            "type": "example",
+            "question": "Historial de compras de la pechuga",
+            "reasoning": "Buscar producto_id de 'pechuga' y consultar inventories ordenado por fecha_compra DESC.",
+            "sql": "SELECT i.fecha_compra, i.costo_compra, i.existencia, i.proveedores FROM inventories i WHERE i.producto_id = (SELECT producto_id FROM products WHERE nombre LIKE '%pechuga%' LIMIT 1) ORDER BY i.fecha_compra DESC;"
+        },
+    {
+        "type": "example",
+        "question": "Cuánto le he comprado al proveedor sukarne",
+        "reasoning": "Buscar en inventories donde proveedores LIKE '%sukarne%' COLLATE NOCASE, sumar costo_compra.",
+        "sql": "SELECT i.proveedores, SUM(i.costo_compra) AS total_comprado, COUNT(*) AS num_facturas FROM inventories i WHERE i.proveedores LIKE '%sukarne%' COLLATE NOCASE GROUP BY i.proveedores;"
+    },
+    {
+        "type": "example",
+        "question": "Compras a sukarne en enero 2025",
+        "reasoning": "Filtrar proveedor sukarne y fecha_compra del mes de enero 2025 usando strftime.",
+        "sql": "SELECT i.proveedores, SUM(i.costo_compra) AS total, SUM(i.cantidad_libras) AS libras FROM inventories i WHERE i.proveedores LIKE '%sukarne%' COLLATE NOCASE AND strftime('%Y-%m', i.fecha_compra) = '2025-01' GROUP BY i.proveedores;"
+    },
+    {
+        "type": "example",
+        "question": "Que productos he comprado a sukarne",
+        "reasoning": "Unir products con inventories, filtrar proveedor sukarne.",
+        "sql": "SELECT p.nombre, i.fecha_compra, i.costo_compra, i.cantidad_libras FROM products p JOIN inventories i ON p.producto_id = i.producto_id WHERE i.proveedores LIKE '%sukarne%' COLLATE NOCASE ORDER BY i.fecha_compra DESC;"
+    },
+    {
+        "type": "example",
+        "question": "Margen de ganancia por cada producto de la categoria cerdo",
+        "reasoning": "Calcular ingresos (cantidad * precio_unitario) menos costos (costo_compra) para productos de categoría 'cerdo'.",
+        "sql": "SELECT p.nombre AS producto, SUM(dv.cantidad * dv.precio_unitario) AS ingresos, (SELECT SUM(costo_compra) FROM inventories WHERE producto_id = p.producto_id) AS costos, SUM(dv.cantidad * dv.precio_unitario) - (SELECT SUM(costo_compra) FROM inventories WHERE producto_id = p.producto_id) AS ganancia_neta FROM products p JOIN categorias c ON p.categoria_id = c.id JOIN detalle_venta dv ON p.producto_id = dv.producto_id WHERE c.nombre = 'cerdo' COLLATE NOCASE GROUP BY p.producto_id ORDER BY ganancia_neta DESC;"
+    },
+    {
+        "type": "example",
+        "question": "Ganancia neta por categoria",
+        "reasoning": "Calcular ingresos totales menos costos totales agrupados por categoría.",
+        "sql": "SELECT c.nombre AS categoria, SUM(dv.cantidad * dv.precio_unitario) AS ingresos, SUM(i.costo_compra) AS costos, SUM(dv.cantidad * dv.precio_unitario) - SUM(i.costo_compra) AS ganancia_neta FROM categorias c JOIN products p ON c.id = p.categoria_id JOIN detalle_venta dv ON p.producto_id = dv.producto_id JOIN inventories i ON p.producto_id = i.producto_id GROUP BY c.id ORDER BY ganancia_neta DESC;"
+    },
+    {
+        "type": "example",
+        "question": "Margen de ganancia por producto",
+        "reasoning": "Calcular ingresos y costos por producto para obtener ganancia neta.",
+        "sql": "SELECT p.nombre, SUM(dv.cantidad * dv.precio_unitario) AS ingresos, SUM(i.costo_compra) AS costos, SUM(dv.cantidad * dv.precio_unitario) - SUM(i.costo_compra) AS ganancia FROM products p JOIN detalle_venta dv ON p.producto_id = dv.producto_id JOIN inventories i ON p.producto_id = i.producto_id GROUP BY p.producto_id ORDER BY ganancia DESC;"
+    },
+    {
+        "type": "example",
+        "question": "Total de ventas hoy",
+        "reasoning": "Sumar ventas.total donde fecha sea date('now').",
+        "sql": "SELECT SUM(total) AS ventas_hoy FROM ventas WHERE fecha = date('now');"
+    },
+    {
+        "type": "example",
+        "question": "Resumen de ventas de enero 2025",
+        "reasoning": "Calcular total, cantidad de ventas y promedio para enero 2025.",
+        "sql": "SELECT SUM(total) AS total_ventas, COUNT(*) AS num_ventas, AVG(total) AS ticket_promedio FROM ventas WHERE strftime('%Y-%m', fecha) = '2025-01';"
+    },
+    {
+        "type": "example",
+        "question": "Resumen de ventas del mes actual",
+        "reasoning": "Usar strftime('%Y-%m', 'now') para filtrar el mes actual.",
+        "sql": "SELECT SUM(total) AS total_ventas, COUNT(*) AS num_ventas, AVG(total) AS ticket_promedio FROM ventas WHERE strftime('%Y-%m', fecha) = strftime('%Y-%m', 'now');"
+    },
+    {
+        "type": "example",
+        "question": "Resumen general de ventas",
+        "reasoning": "Estadísticas totales de todas las ventas.",
+        "sql": "SELECT SUM(total) AS total_ventas, COUNT(*) AS num_ventas, AVG(total) AS ticket_promedio FROM ventas;"
+    },
+    {
+        "type": "example",
+        "question": "Ventas de febrero 2024",
+        "reasoning": "Filtrar ventas por fecha usando strftime.",
+        "sql": "SELECT SUM(total) AS total_ventas FROM ventas WHERE strftime('%Y-%m', fecha) = '2024-02';"
+    },
+    {
+        "type": "example",
+        "question": "Día con más ventas en enero 2025",
+        "reasoning": "Agrupar por fecha, sumar total, ordenar descendente, limitar a 1.",
+        "sql": "SELECT v.fecha, SUM(v.total) AS ventas_dia FROM ventas v WHERE strftime('%Y-%m', v.fecha) = '2025-01' GROUP BY v.fecha ORDER BY ventas_dia DESC LIMIT 1;"
+    },
+    {
+        "type": "example",
+        "question": "Día de la semana con más ventas",
+        "reasoning": "Convertir fecha a día de semana con CASE y strftime('%w').",
+        "sql": "SELECT CASE CAST(strftime('%w', v.fecha) AS INTEGER) WHEN 0 THEN 'Domingo' WHEN 1 THEN 'Lunes' WHEN 2 THEN 'Martes' WHEN 3 THEN 'Miercoles' WHEN 4 THEN 'Jueves' WHEN 5 THEN 'Viernes' WHEN 6 THEN 'Sabado' END AS dia, SUM(v.total) AS total FROM ventas v GROUP BY dia ORDER BY total DESC LIMIT 1;"
+    },
+    {
+        "type": "example",
+        "question": "Productos que no se han vendido",
+        "reasoning": "LEFT JOIN entre products y detalle_venta, buscar donde detalle_venta.producto_id IS NULL.",
+        "sql": "SELECT p.nombre FROM products p LEFT JOIN detalle_venta dv ON p.producto_id = dv.producto_id WHERE dv.producto_id IS NULL;"
+    },
+    {
+        "type": "example",
+        "question": "Stock actual de todos los productos",
+        "reasoning": "LEFT JOIN products con inventories, usar COALESCE para manejar NULL.",
+        "sql": "SELECT p.nombre, COALESCE(i.existencia, 0) AS stock FROM products p LEFT JOIN inventories i ON p.producto_id = i.producto_id;"
+    },
+    {
+        "type": "example",
+        "question": "Stock de productos de la categoria pollo",
+        "reasoning": "Unir products, inventories y categorias, filtrar por categoría.",
+        "sql": "SELECT p.nombre, COALESCE(i.existencia, 0) AS stock FROM products p LEFT JOIN inventories i ON p.producto_id = i.producto_id JOIN categorias c ON p.categoria_id = c.id WHERE c.nombre = 'pollo' COLLATE NOCASE;"
+    },
+    {
+        "type": "example",
+        "question": "Stock de productos de pollo mayor a 0",
+        "reasoning": "Filtrar categoría pollo y existencia > 0.",
+        "sql": "SELECT p.nombre, COALESCE(i.existencia, 0) AS stock FROM products p LEFT JOIN inventories i ON p.producto_id = i.producto_id JOIN categorias c ON p.categoria_id = c.id WHERE c.nombre = 'pollo' COLLATE NOCASE AND COALESCE(i.existencia, 0) > 0;"
+    },
+    {
+        "type": "example",
+        "question": "Proveedor al que más le he comprado",
+        "reasoning": "Agrupar inventories por proveedores, sumar costo_compra, ordenar descendente.",
+        "sql": "SELECT proveedores, SUM(costo_compra) AS total FROM inventories GROUP BY proveedores ORDER BY total DESC LIMIT 1;"
+    },
+    {
+        "type": "example",
+        "question": "Peso total comprado por proveedor",
+        "reasoning": "Sumar cantidad_libras agrupado por proveedores.",
+        "sql": "SELECT proveedores, SUM(cantidad_libras) AS libras_totales FROM inventories GROUP BY proveedores;"
+    },
+    {
+        "type": "example",
+        "question": "Valor del inventario por categoria",
+        "reasoning": "Calcular valor como existencia * costo_unitario (costo_compra / cantidad).",
+        "sql": "SELECT c.nombre, SUM(i.existencia * (i.costo_compra / NULLIF(COALESCE(i.cantidad_libras, i.cantidad_paquetes, i.cantidad_unidades), 0))) AS valor FROM categorias c JOIN products p ON c.id = p.categoria_id JOIN inventories i ON p.producto_id = i.producto_id GROUP BY c.id;"
+    },
+    {
+        "type": "example",
+        "question": "Últimas 10 ventas",
+        "reasoning": "Unir detalle_venta, ventas y products, ordenar por venta_id DESC.",
+        "sql": "SELECT v.fecha, p.nombre, dv.cantidad, dv.precio_unitario, (dv.cantidad * dv.precio_unitario) AS subtotal FROM detalle_venta dv JOIN ventas v ON dv.venta_id = v.id JOIN products p ON dv.producto_id = p.producto_id ORDER BY v.id DESC LIMIT 10;"
+    },
+    {
+        "type": "example",
+        "question": "Producto más vendido en 2025",
+        "reasoning": "Filtrar ventas del año 2025, unir con detalle_venta y products, agrupar, ordenar.",
+        "sql": "SELECT p.nombre, SUM(dv.cantidad) AS total FROM products p JOIN detalle_venta dv ON p.producto_id = dv.producto_id JOIN ventas v ON dv.venta_id = v.id WHERE strftime('%Y', v.fecha) = '2025' GROUP BY p.producto_id ORDER BY total DESC LIMIT 1;"
+    },
+    {
+        "type": "example",
+        "question": "Ticket promedio de venta",
+        "reasoning": "Promedio simple de ventas.total.",
+        "sql": "SELECT AVG(total) AS ticket_promedio FROM ventas;"
+    },
+    {
+        "type": "example",
+        "question": "Comparativo ventas este mes vs mes pasado",
+        "reasoning": "Dos subconsultas: una para mes actual, otra para mes anterior usando 'now', '-1 month'.",
+        "sql": "SELECT (SELECT SUM(total) FROM ventas WHERE strftime('%Y-%m', fecha) = strftime('%Y-%m', 'now')) AS este_mes, (SELECT SUM(total) FROM ventas WHERE strftime('%Y-%m', fecha) = strftime('%Y-%m', 'now', '-1 month')) AS mes_pasado;"
+    },
+    {
+        "type": "example",
+        "question": "Análisis de Pareto - productos que generan el 80% de ingresos",
+        "reasoning": "Calcular ingresos por producto ordenados descendente para análisis Pareto.",
+        "sql": "SELECT p.nombre, SUM(dv.cantidad * dv.precio_unitario) AS ingresos FROM products p JOIN detalle_venta dv ON p.producto_id = dv.producto_id GROUP BY p.producto_id ORDER BY ingresos DESC;"
+    },
+    {
+        "type": "example",
+        "question": "top 3 categorias con mayor utilidad",
+        "reasoning": "Calcular utilidad (ingresos - costos) por categoría.",
+        "sql": "SELECT c.nombre, SUM(dv.cantidad * dv.precio_unitario) - SUM(i.costo_compra) AS utilidad FROM categorias c JOIN products p ON c.id = p.categoria_id JOIN detalle_venta dv ON p.producto_id = dv.producto_id JOIN inventories i ON p.producto_id = i.producto_id GROUP BY c.id ORDER BY utilidad DESC LIMIT 3;"
+    },
+    {
+        "type": "example",
+        "question": "Última compra de cada producto",
+        "reasoning": "MAX(fecha_compra) agrupado por producto.",
+        "sql": "SELECT p.nombre, MAX(i.fecha_compra) AS ultima_compra FROM products p JOIN inventories i ON p.producto_id = i.producto_id GROUP BY p.producto_id;"
+    },
+    {
+        "type": "example",
+        "question": "Conteo de productos por categoria",
+        "reasoning": "LEFT JOIN categorias con products, contar productos por categoría.",
+        "sql": "SELECT c.nombre, COUNT(p.id) AS total_productos FROM categorias c LEFT JOIN products p ON c.id = p.categoria_id GROUP BY c.id ORDER BY total_productos DESC;"
+    },
+    {
+        "type": "example",
+        "question": "Todas las categorias disponibles",
+        "reasoning": "Listado simple de categorias.",
+        "sql": "SELECT nombre FROM categorias ORDER BY nombre;"
+    },
+    {
+        "type": "example",
+        "question": "Precio promedio de venta por tipo de producto",
+        "reasoning": "Agrupar por products.tipo, calcular AVG de precio_unitario.",
+        "sql": "SELECT p.tipo, AVG(dv.precio_unitario) AS precio_promedio FROM products p JOIN detalle_venta dv ON p.producto_id = dv.producto_id GROUP BY p.tipo;"
+    },
+    {
+        "type": "example",
+        "question": "Ventas por tipo de producto",
+        "reasoning": "Sumar cantidad * precio_unitario agrupado por tipo.",
+        "sql": "SELECT p.tipo, SUM(dv.cantidad * dv.precio_unitario) AS total FROM products p JOIN detalle_venta dv ON p.producto_id = dv.producto_id GROUP BY p.tipo;"
+    },
+    {
+        "type": "example",
+        "question": "Ventas de pechuga",
+        "reasoning": "Buscar producto 'pechuga' y sumar ventas.",
+        "sql": "SELECT p.nombre, SUM(dv.cantidad) AS total_vendido, SUM(dv.cantidad * dv.precio_unitario) AS ingresos FROM products p JOIN detalle_venta dv ON p.producto_id = dv.producto_id WHERE p.nombre LIKE '%pechuga%' COLLATE NOCASE GROUP BY p.producto_id;"
+    },
+    {
+        "type": "example",
+        "question": "Todas las variantes de la pechuga",
+        "reasoning": "Buscar productos que contengan 'pechuga'.",
+        "sql": "SELECT p.nombre, p.precio_por_libraventa, p.tipo FROM products p WHERE p.nombre LIKE '%pechuga%' COLLATE NOCASE ORDER BY p.nombre;"
+    },
+    {
+        "type": "example",
+        "question": "Historial de compras de la pechuga",
+        "reasoning": "Subconsulta para obtener producto_id de 'pechuga', luego consultar inventories.",
+        "sql": "SELECT i.fecha_compra, i.costo_compra, i.cantidad_libras, i.proveedores FROM inventories i WHERE i.producto_id = (SELECT producto_id FROM products WHERE nombre LIKE '%pechuga%' LIMIT 1) ORDER BY i.fecha_compra DESC;"
+    },
+    {
+        "type": "example",
+        "question": "Facturas de compra de este mes",
+        "reasoning": "DISTINCT para obtener facturas únicas del mes actual.",
+        "sql": "SELECT DISTINCT i.factura_compra, i.fecha_compra, i.proveedores, SUM(i.costo_compra) AS total_factura FROM inventories i WHERE strftime('%Y-%m', i.fecha_compra) = strftime('%Y-%m', 'now') GROUP BY i.factura_compra ORDER BY i.fecha_compra DESC;"
+    },
+    {
+        "type": "example",
+        "question": "Ganancia neta total histórica",
+        "reasoning": "Total ventas menos total costos.",
+        "sql": "SELECT (SELECT COALESCE(SUM(total), 0) FROM ventas) - (SELECT COALESCE(SUM(costo_compra), 0) FROM inventories) AS ganancia_neta;"
+    },
+    {
+        "type": "example",
+        "question": "Días sin ventas en enero 2025",
+        "reasoning": "Usar WITH RECURSIVE para generar todos los días del mes y LEFT JOIN con ventas.",
+        "sql": "WITH RECURSIVE dias(d) AS (SELECT date('2025-01-01') UNION ALL SELECT date(d, '+1 day') FROM dias WHERE d < date('2025-01-31')) SELECT d FROM dias LEFT JOIN ventas v ON d = v.fecha WHERE v.id IS NULL;"
+    },
+    {
+        "type": "example",
+        "question": "Inventario bajo de la categoria pollo",
+        "reasoning": "Buscar productos de categoría 'pollo' con existencia < 10.",
+        "sql": "SELECT p.nombre, i.existencia FROM products p JOIN categorias c ON p.categoria_id = c.id JOIN inventories i ON p.producto_id = i.producto_id WHERE c.nombre = 'pollo' COLLATE NOCASE AND i.existencia < 10;"
+    },
+    {
+        "type": "example",
+        "question": "Stock de embutidos con existencia mayor a 0",
+        "reasoning": "Filtrar categoría 'embutidos' y existencia > 0.",
+        "sql": "SELECT p.nombre, COALESCE(i.existencia, 0) AS stock FROM products p LEFT JOIN inventories i ON p.producto_id = i.producto_id JOIN categorias c ON p.categoria_id = c.id WHERE c.nombre = 'embutidos' COLLATE NOCASE AND COALESCE(i.existencia, 0) > 0;"
+    },
+    {
+        "type": "example",
+        "question": "Total de ventas realizadas en enero 2025",
+        "reasoning": "Filtrar ventas del mes de enero 2025.",
+        "sql": "SELECT SUM(total) AS total FROM ventas WHERE strftime('%Y-%m', fecha) = '2025-01';"
+    }
+]

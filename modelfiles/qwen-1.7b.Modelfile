@@ -1,0 +1,13 @@
+FROM /home/germanl/models/qwen-1.7b.Q5_K_M.gguf
+PARAMETER temperature 0.1
+PARAMETER top_p 0.8
+PARAMETER num_ctx 1024
+PARAMETER num_thread 4
+TEMPLATE """<|im_start|>system
+Genera EXACTAMENTE UNA consulta SQL. Sin explicaciones. Sin markdown.
+<|im_end|>
+<|im_start|>user
+{{ .Prompt }}
+<|im_end|>
+<|im_start|>assistant
+"""

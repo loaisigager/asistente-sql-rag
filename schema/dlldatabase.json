@@ -1,0 +1,63 @@
+{
+"SELECT\n    type,\n    name,\n    tbl_name AS table_name,\n    sql\nFROM sqlite_master\nWHERE\n    sql IS NOT NULL\n    AND (\n        name IN ('detalle_venta','ventas','categorias','inventories','products')\n        OR tbl_name IN ('detalle_venta','ventas','categorias','inventories','products')\n    )\nORDER BY\n    table_name,\n    type": [
+	{
+		"type" : "index",
+		"name" : "categorias_nombre_unique",
+		"table_name" : "categorias",
+		"sql" : "CREATE UNIQUE INDEX \"categorias_nombre_unique\" on \"categorias\" (\"nombre\")"
+	},
+	{
+		"type" : "table",
+		"name" : "categorias",
+		"table_name" : "categorias",
+		"sql" : "CREATE TABLE \"categorias\" (\"id\" integer primary key autoincrement not null, \"nombre\" varchar not null, \"created_at\" datetime, \"updated_at\" datetime)"
+	},
+	{
+		"type" : "table",
+		"name" : "detalle_venta",
+		"table_name" : "detalle_venta",
+		"sql" : "CREATE TABLE detalle_venta (id integer PRIMARY KEY AUTOINCREMENT NOT NULL, venta_id integer NOT NULL, producto_id integer NOT NULL, cantidad NUMERIC NOT NULL, precio_unitario numeric NOT NULL, pago TEXT CHECK (pago IN ('contado', 'electronico')), created_at datetime, updated_at datetime, FOREIGN KEY (venta_id) REFERENCES ventas (id) ON DELETE CASCADE ON UPDATE CASCADE, FOREIGN KEY (producto_id) REFERENCES products (producto_id) ON DELETE CASCADE ON UPDATE CASCADE)"
+	},
+	{
+		"type" : "table",
+		"name" : "inventories",
+		"table_name" : "inventories",
+		"sql" : "CREATE TABLE inventories (id integer PRIMARY KEY AUTOINCREMENT NOT NULL, producto_id integer NOT NULL, categoria_id INTEGER REFERENCES categorias (id) ON DELETE CASCADE ON UPDATE CASCADE, proveedores varchar, factura_compra varchar NOT NULL, fecha_compra date NOT NULL, costo_compra numeric NOT NULL, cantidad_libras numeric, cantidad_paquetes NUMERIC, cantidad_unidades NUMERIC DEFAULT (0), peso_por_paquete numeric, precio_por_paquete numeric, precio_por_libra numeric, existencia NUMERIC, created_at datetime, updated_at datetime, FOREIGN KEY (producto_id) REFERENCES products (producto_id) ON DELETE CASCADE ON UPDATE CASCADE)"
+	},
+	{
+		"type" : "trigger",
+		"name" : "sync_existencia_insert",
+		"table_name" : "inventories",
+		"sql" : "CREATE TRIGGER sync_existencia_insert AFTER INSERT ON inventories BEGIN UPDATE inventories\n    SET existencia = CASE\n        WHEN (SELECT tipo FROM products WHERE products.producto_id = inventories.producto_id) = 'libra' THEN cantidad_libras\n        WHEN (SELECT tipo FROM products WHERE products.producto_id = inventories.producto_id) = 'paquete' THEN cantidad_paquetes\n        WHEN (SELECT tipo FROM products WHERE products.producto_id = inventories.producto_id) = 'unidades' THEN cantidad_unidades\n        ELSE 0\n    END\n    WHERE id = NEW.id; END"
+	},
+	{
+		"type" : "trigger",
+		"name" : "sync_existencia",
+		"table_name" : "inventories",
+		"sql" : "CREATE TRIGGER sync_existencia AFTER UPDATE OF cantidad_libras, cantidad_paquetes, cantidad_unidades ON inventories BEGIN UPDATE inventories\n    SET existencia = CASE\n        WHEN (SELECT tipo FROM products WHERE products.producto_id = inventories.producto_id) = 'libra' THEN cantidad_libras\n        WHEN (SELECT tipo FROM products WHERE products.producto_id = inventories.producto_id) = 'paquete' THEN cantidad_paquetes\n        WHEN (SELECT tipo FROM products WHERE products.producto_id = inventories.producto_id) = 'unidades' THEN cantidad_unidades\n        ELSE 0\n    END\n    WHERE id = NEW.id; END"
+	},
+	{
+		"type" : "trigger",
+		"name" : "actualizar_precio_por_libraventa_insert",
+		"table_name" : "inventories",
+		"sql" : "CREATE TRIGGER actualizar_precio_por_libraventa_insert\nAFTER INSERT\nON inventories\nFOR EACH ROW\nBEGIN\n    UPDATE products\n    SET precio_por_libraventa = NEW.precio_por_libra * 1.2\n    WHERE products.producto_id = NEW.producto_id;\nEND"
+	},
+	{
+		"type" : "trigger",
+		"name" : "actualizar_precio_por_libraventa_update",
+		"table_name" : "inventories",
+		"sql" : "CREATE TRIGGER actualizar_precio_por_libraventa_update\nAFTER UPDATE OF precio_por_libra\nON inventories\nFOR EACH ROW\nBEGIN\n    UPDATE products\n    SET precio_por_libraventa = NEW.precio_por_libra * 1.2\n    WHERE products.producto_id = NEW.producto_id;\nEND"
+	},
+	{
+		"type" : "table",
+		"name" : "products",
+		"table_name" : "products",
+		"sql" : "CREATE TABLE products (id integer PRIMARY KEY AUTOINCREMENT NOT NULL, producto_id INTEGER NOT NULL UNIQUE, nombre varchar NOT NULL, descripcion text, precio_por_libraventa numeric, tipo varchar CHECK (tipo IN ('paquete', 'libra', 'unidades')) NOT NULL, categoria_id integer NOT NULL, tipo_producto TEXT NOT NULL DEFAULT '0', created_at datetime, updated_at datetime, FOREIGN KEY (categoria_id) REFERENCES categorias (id) ON DELETE CASCADE ON UPDATE CASCADE)"
+	},
+	{
+		"type" : "table",
+		"name" : "ventas",
+		"table_name" : "ventas",
+		"sql" : "CREATE TABLE \"ventas\" (\"id\" integer primary key autoincrement not null, \"fecha\" date not null, \"total\" numeric not null, \"created_at\" datetime, \"updated_at\" datetime)"
+	}
+]}
