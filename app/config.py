@@ -28,11 +28,11 @@ MODEL_PROFILES = {
         "is_cloud": False
     },
     "groq": {
-        "model_name": "groq/llama-3.3-70b-versatile",
+        "model_name": "mixtral-8x7b-32768",
         "modelfile": None,
         "is_cloud": True,
         "is_groq": True,
-        "description": "Groq Cloud - Llama 3.3 70B (versatile)"
+        "description": "Groq Cloud - Mixtral 8x7B"
     },
     "cloud-qwen": {
         "model_name": "qwen3-coder-next:cloud",

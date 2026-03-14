@@ -94,7 +94,7 @@ USE_RAG = True  # Toggle para habilitar/deshabilitar RAG en tiempo de ejecución
 PROMPT_MODE = "minimal"  # full=todo, schema=solo esquema, minimal=compact+reglas, qwen=ultra-minimal
 USE_CLOUD = False  # Toggle para usar modelo cloud
 USE_GROQ = False  # Toggle para usar Groq en lugar de Ollama
-GROQ_MODEL = "groq/llama-3.3-70b-versatile"  # Modelo Groq por defecto
+GROQ_MODEL = "mixtral-8x7b-32768"  # Modelo Groq por defecto
 GROQ_CONFIG_PATH = os.path.expanduser("~/.groq_config")  # Archivo para guardar API key
 # GROQ_API_KEY se obtiene de variable de ambiente o archivo de configuración
 
@@ -119,11 +119,11 @@ MODEL_PROFILES = {
         "is_cloud": False
     },
     "groq": {
-        "model_name": "groq/llama-3.3-70b-versatile",
+        "model_name": "mixtral-8x7b-32768",
         "modelfile": None,
         "is_cloud": True,
         "is_groq": True,
-        "description": "Groq Cloud - Llama 3.3 70B (versatile)"
+        "description": "Groq Cloud - Mixtral 8x7B"
     },
     "cloud-qwen": {
         "model_name": "qwen3-coder-next:cloud",
@@ -1812,8 +1812,8 @@ def main():
                         choices=["qwen3-coder-next:cloud", "deepseek-v3.1:671b-cloud"],
                         help="Modelo cloud específico")
     parser.add_argument("--groq", action="store_true", help="Usar Groq API en lugar de Ollama")
-    parser.add_argument("--groq-model", dest="groq_model", default="groq/llama-3.3-70b-versatile",
-                        help="Modelo Groq a usar (default: groq/llama-3.3-70b-versatile)")
+    parser.add_argument("--groq-model", dest="groq_model", default="mixtral-8x7b-32768",
+                        help="Modelo Groq a usar (default: mixtral-8x7b-32768)")
     args = parser.parse_args()
 
     global USE_RAG, MODEL_NAME, PROMPT_MODE, USE_CLOUD, USE_GROQ, GROQ_MODEL
