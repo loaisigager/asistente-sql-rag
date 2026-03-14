@@ -2,7 +2,7 @@
 from contextlib import contextmanager
 import sqlite3
 
-DB_PATH = "/home/germanl/database/database.sqlite"
+DB_PATH = "/home/germanl/database/databaseuno.sqlite"
 
 
 @contextmanager

@@ -77,7 +77,7 @@ except ImportError:
 import os
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(PROJECT_ROOT, "database", "database.sqlite")
+DB_PATH = "/home/germanl/database/databaseuno.sqlite"
 OLLAMA_URL = "http://localhost:11434/api/generate"
 MODEL_NAME = "deepseek-coder-1.7b-instruct"
 
