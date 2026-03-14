@@ -5,6 +5,7 @@ import sys
 import os
 import time
 import getpass
+import uuid
 from dotenv import load_dotenv
 
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,6 +24,11 @@ from sql_test import (
 )
 import sql_test as sql_module
 
+from config import DEFAULTS, PAGE_CONFIG
+from services.database import get_connection, get_all_tables
+from services.reformulator import reformulate_with_context
+from components.message import render_message
+
 try:
     from chat_langchain import LangChainChat
     LANGCHAIN_AVAILABLE = True
@@ -30,55 +36,11 @@ except ImportError:
     LANGCHAIN_AVAILABLE = False
     LangChainChat = None
 
-st.set_page_config(
-    page_title="Asistente SQL",
-    page_icon="🧠",
-    layout="wide",
-)
+st.set_page_config(**PAGE_CONFIG)
 
-if "chat_mode" not in st.session_state:
-    st.session_state.chat_mode = "SQL"
-
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-
-if "sql_conversation_history" not in st.session_state:
-    st.session_state.sql_conversation_history = []  # Historial para modo SQL con memoria
-
-if "conn" not in st.session_state:
-    st.session_state.conn = None
-
-if "use_rag" not in st.session_state:
-    st.session_state.use_rag = USE_RAG
-
-if "prompt_mode" not in st.session_state:
-    st.session_state.prompt_mode = "minimal"
-
-if "groq_configured" not in st.session_state:
-    st.session_state.groq_configured = False
-
-if "selected_model_key" not in st.session_state:
-    st.session_state.selected_model_key = "fast"
-
-if "is_groq_model" not in st.session_state:
-    st.session_state.is_groq_model = False
-
-if "is_cloud_model" not in st.session_state:
-    st.session_state.is_cloud_model = False
-
-if "langchain_chat" not in st.session_state:
-    st.session_state.langchain_chat = None
-
-
-def init_connection():
-    if st.session_state.conn is None:
-        st.session_state.conn = sqlite3.connect(DB_PATH)
-    return st.session_state.conn
-
-
-def get_all_tables(cursor):
-    cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
-    return [row[0] for row in cursor.fetchall()]
+for key, default in DEFAULTS.items():
+    if key not in st.session_state:
+        st.session_state[key] = default
 
 
 def setup_groq():
@@ -288,9 +250,9 @@ cursor = None
 all_tables = []
 
 if st.session_state.chat_mode == "SQL":
-    conn = init_connection()
-    cursor = conn.cursor()
-    all_tables = get_all_tables(cursor)
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        all_tables = get_all_tables(cursor)
 
 
 def handle_question(question: str):
@@ -303,102 +265,24 @@ def handle_question(question: str):
 
     selected_profile = MODEL_PROFILES[st.session_state.selected_model_key]
 
-    # Agregar contexto conversacional si hay historial
-    full_question = question
-    
-    # Si hay historial de conversación, usar LangChain para reformular la pregunta con contexto
-    if hasattr(st.session_state, 'sql_conversation_history') and st.session_state.sql_conversation_history:
-        try:
-            # Crear instancia temporal de LangChainChat con el modelo actual
-            from chat_langchain import LangChainChat
-            
-            # Usar el mismo modelo que está configurado para SQL
-            sql_model = selected_profile["model_name"]
-            
-            # Convertir modelo SQL a formato Ollama si es necesario
-            if not sql_model.endswith(":cloud") and ":" not in sql_model:
-                # Es un modelo local, usar directamente
-                ollama_model = sql_model
-            else:
-                ollama_model = sql_model
-            
-            print(f"🔹 SQL Mode: Reformulando pregunta con contexto usando {ollama_model}")
-            
-            # Crear chat temporal solo para reformular
-            temp_chat = LangChainChat(model=ollama_model, memory_k=2)
-            
-            # Construir historial de conversación en formato legible
-            history_text = ""
-            for msg in st.session_state.sql_conversation_history[-6:]:  # Últimos 6 mensajes
-                if msg["role"] == "user":
-                    history_text += f"Usuario: {msg['content']}\n"
-                    if msg.get("reformulated"):
-                        history_text += f"  (reformulado: {msg['reformulated']})\n"
-                elif msg["role"] == "assistant":
-                    history_text += f"Asistente: {msg['content']}\n"
-            
-            reformulate_prompt = f"""Eres un asistente que ayuda a reformular preguntas para consultas SQL.
+    full_question = reformulate_with_context(
+        question,
+        st.session_state.sql_conversation_history,
+        selected_profile["model_name"]
+    )
 
-Historial de conversación reciente:
-{history_text}
+    config = {
+        "use_rag": st.session_state.use_rag,
+        "prompt_mode": st.session_state.prompt_mode,
+        "model_name": selected_profile["model_name"],
+        "use_groq": st.session_state.is_groq_model,
+        "use_cloud": st.session_state.is_cloud_model,
+    }
 
-Pregunta actual del usuario: {question}
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        result = process_question_structured(full_question, cursor, all_tables, config=config)
 
-Tu tarea: Reformula la pregunta actual incluyendo el contexto del historial para que sea autocontenida.
-Si la pregunta hace referencia a algo anterior (como "ahora de res", "el anterior", "ese producto", "la categoría anterior"), incluye explícitamente a qué se refiere.
-
-Ejemplos:
-- Historial: "Ventas de pollo" → Pregunta: "ahora de res" → Reformulada: "Ventas de res"
-- Historial: "Productos más vendidos en enero" → Pregunta: "¿y en febrero?" → Reformulada: "Productos más vendidos en febrero"
-- Historial: "Ganancia de productos lácteos" → Pregunta: "¿cuál es el total?" → Reformulada: "¿Cuál es la ganancia total de productos lácteos?"
-
-Solo devuelve la pregunta reformulada, sin explicaciones."""
-
-            # Usar el LLM directamente para reformular
-            from langchain_core.messages import HumanMessage, SystemMessage
-            
-            messages = [
-                SystemMessage(content="Eres un asistente que reformula preguntas SQL con contexto. Devuelve SOLO la pregunta reformulada."),
-                HumanMessage(content=reformulate_prompt)
-            ]
-            
-            reformulated = temp_chat.llm.invoke(messages)
-            reformulated_text = reformulated.content if hasattr(reformulated, 'content') else str(reformulated)
-            
-            # Ensure it's a string before using strip()
-            if not isinstance(reformulated_text, str):
-                reformulated_text = str(reformulated_text) if reformulated_text else ""
-            
-            print(f"🔹 Pregunta original: {question}")
-            print(f"🔹 Pregunta reformulada: {reformulated_text}")
-            
-            # Usar la pregunta reformulada si es diferente
-            if reformulated_text.strip() and reformulated_text.strip() != question:
-                full_question = reformulated_text.strip()
-            
-        except Exception as e:
-            print(f"⚠️ No se pudo reformular la pregunta: {e}")
-            # Continuar con la pregunta original si falla la reformulación
-            full_question = question
-
-    sql_module.USE_RAG = st.session_state.use_rag
-    sql_module.PROMPT_MODE = st.session_state.prompt_mode
-    sql_module.MODEL_NAME = selected_profile["model_name"]
-
-    if st.session_state.is_groq_model:
-        sql_module.USE_GROQ = True
-        sql_module.GROQ_MODEL = selected_profile["model_name"]
-    else:
-        sql_module.USE_GROQ = False
-
-    if st.session_state.is_cloud_model:
-        sql_module.USE_CLOUD = True
-    else:
-        sql_module.USE_CLOUD = False
-
-    result = process_question_structured(full_question, cursor, all_tables)
-
-    # Agregar al historial de conversación SQL
     if hasattr(st.session_state, 'sql_conversation_history'):
         st.session_state.sql_conversation_history.append({
             "role": "user",
@@ -410,7 +294,6 @@ Solo devuelve la pregunta reformulada, sin explicaciones."""
                 "role": "assistant",
                 "content": f"SQL: {result.get('sql', '')}\nResultados: {result.get('row_count', 0)} filas"
             })
-        # Mantener solo las últimas 5 interacciones (10 mensajes)
         if len(st.session_state.sql_conversation_history) > 10:
             st.session_state.sql_conversation_history = st.session_state.sql_conversation_history[-10:]
 
@@ -419,50 +302,14 @@ Solo devuelve la pregunta reformulada, sin explicaciones."""
 
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
-        if msg.get("chat_response"):
-            st.markdown(msg["chat_response"])
-        else:
-            st.markdown(msg["content"])
-        
-        if msg.get("sql"):
-            with st.expander("📝 **SQL Generado**", expanded=True):
-                col1, col2 = st.columns([6, 1])
-                with col1:
-                    st.code(msg["sql"], language="sql")
-                with col2:
-                    if st.button("📋", key=f"copy_{msg.get('id', 0)}"):
-                        st.toast("¡Copiado!")
-        
-        if msg.get("df") is not None and not msg["df"].empty:
-            st.subheader("📊 Resultados")
-            st.dataframe(
-                msg["df"],
-                use_container_width=True,
-                hide_index=False,
-            )
-            st.caption(f"✅ {msg.get('row_count', 0)} fila(s) devuelta(s)")
-            
-            if msg.get("cached"):
-                st.caption("⚡ *Del cache*")
-        
-        if msg.get("rag_examples"):
-            with st.expander(f"📚 **Contexto RAG** ({len(msg['rag_examples'])} ejemplos)"):
-                for i, ex in enumerate(msg["rag_examples"], 1):
-                    st.markdown(f"**{i}. Pregunta:** {ex.get('question', 'N/A')}")
-                    st.code(ex.get('sql', ''), language="sql")
-                    if ex.get('reasoning'):
-                        st.markdown(f"   *{ex.get('reasoning')}*")
-                    st.divider()
-        
-        if msg.get("error"):
-            st.error(f"❌ Error: {msg['error']}")
+        render_message(msg)
 
 
 if prompt := st.chat_input("Escribe tu pregunta..." if st.session_state.chat_mode == "Chat Libre" else "Ej: ¿Ventas de pollo? (luego puedes preguntar 'ahora de res')"):
     st.session_state.messages.append({
         "role": "user",
         "content": prompt,
-        "id": len(st.session_state.messages)
+        "id": str(uuid.uuid4())
     })
     
     with st.chat_message("user"):
@@ -487,7 +334,7 @@ if prompt := st.chat_input("Escribe tu pregunta..." if st.session_state.chat_mod
                             "role": "assistant",
                             "content": prompt,
                             "chat_response": response,
-                            "id": len(st.session_state.messages),
+                            "id": str(uuid.uuid4()),
                         }
                         st.session_state.messages.append(msg_data)
                         st.markdown(response)
@@ -506,7 +353,7 @@ if prompt := st.chat_input("Escribe tu pregunta..." if st.session_state.chat_mod
             msg_data = {
                 "role": "assistant",
                 "content": prompt,
-                "id": len(st.session_state.messages),
+                "id": str(uuid.uuid4()),
                 "sql": result.get("sql"),
                 "df": result.get("df"),
                 "row_count": result.get("row_count", 0),
@@ -516,36 +363,6 @@ if prompt := st.chat_input("Escribe tu pregunta..." if st.session_state.chat_mod
             }
             st.session_state.messages.append(msg_data)
             
-            if result.get("success"):
-                with st.expander("📝 **SQL Generado**", expanded=True):
-                    col1, col2 = st.columns([6, 1])
-                    with col1:
-                        st.code(result.get("sql", ""), language="sql")
-                    with col2:
-                        if st.button("📋", key=f"copy_{msg_data['id']}"):
-                            st.toast("¡Copiado!")
-                
-                if result.get("df") is not None and not result["df"].empty:
-                    st.subheader("📊 Resultados")
-                    st.dataframe(
-                        result["df"],
-                        use_container_width=True,
-                        hide_index=False,
-                    )
-                    st.caption(f"✅ {result.get('row_count', 0)} fila(s) devuelta(s)")
-                    
-                    if result.get("cached"):
-                        st.caption("⚡ *Del cache*")
-                
-                if result.get("rag_examples"):
-                    with st.expander(f"📚 **Contexto RAG** ({len(result['rag_examples'])} ejemplos)"):
-                        for i, ex in enumerate(result["rag_examples"], 1):
-                            st.markdown(f"**{i}. Pregunta:** {ex.get('question', 'N/A')}")
-                            st.code(ex.get('sql', ''), language="sql")
-                            if ex.get('reasoning'):
-                                st.markdown(f"   *{ex.get('reasoning')}*")
-                            st.divider()
-            else:
-                st.error(f"❌ Error: {result.get('error', 'Error desconocido')}")
+            render_message(msg_data)
     
     st.rerun()

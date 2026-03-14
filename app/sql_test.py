@@ -1533,8 +1533,14 @@ def process_question(question, cursor, all_tables):
 # STRUCTURED OUTPUT (para Streamlit)
 # ============================================================
 
-def process_question_structured(question: str, cursor, all_tables: list) -> dict:
+def process_question_structured(question: str, cursor, all_tables: list, config: dict | None = None) -> dict:
     """Procesa pregunta y retorna estructura de datos (para Streamlit UI).
+    
+    Args:
+        question: Pregunta en lenguaje natural
+        cursor: Cursor de SQLite
+        all_tables: Lista de tablas disponibles
+        config: Configuración opcional con keys: use_rag, prompt_mode, model_name, use_groq, use_cloud, groq_model
     
     Returns:
         dict con:
@@ -1549,6 +1555,25 @@ def process_question_structured(question: str, cursor, all_tables: list) -> dict
         - 'row_count': int (número de filas)
         - 'cached': bool (si vino del cache)
     """
+    global USE_RAG, PROMPT_MODE, MODEL_NAME, USE_GROQ, USE_CLOUD, GROQ_MODEL
+    
+    _saved_globals = {}
+    if config is not None:
+        _saved_globals = {
+            "USE_RAG": USE_RAG,
+            "PROMPT_MODE": PROMPT_MODE,
+            "MODEL_NAME": MODEL_NAME,
+            "USE_GROQ": USE_GROQ,
+            "USE_CLOUD": USE_CLOUD,
+            "GROQ_MODEL": GROQ_MODEL,
+        }
+        USE_RAG = config.get("use_rag", USE_RAG)
+        PROMPT_MODE = config.get("prompt_mode", PROMPT_MODE)
+        MODEL_NAME = config.get("model_name", MODEL_NAME)
+        USE_GROQ = config.get("use_groq", False)
+        USE_CLOUD = config.get("use_cloud", False)
+        GROQ_MODEL = config.get("groq_model", GROQ_MODEL)
+    
     result = {
         "success": False,
         "question": question,
@@ -1729,6 +1754,14 @@ def process_question_structured(question: str, cursor, all_tables: list) -> dict
         print(f"❌ Error: {e}")
         if result["sql"]:
             print(f"\nSQL problemático:\n{result['sql']}")
+
+    if _saved_globals:
+        USE_RAG = _saved_globals.get("USE_RAG", USE_RAG)
+        PROMPT_MODE = _saved_globals.get("PROMPT_MODE", PROMPT_MODE)
+        MODEL_NAME = _saved_globals.get("MODEL_NAME", MODEL_NAME)
+        USE_GROQ = _saved_globals.get("USE_GROQ", USE_GROQ)
+        USE_CLOUD = _saved_globals.get("USE_CLOUD", USE_CLOUD)
+        GROQ_MODEL = _saved_globals.get("GROQ_MODEL", GROQ_MODEL)
 
     return result
 
