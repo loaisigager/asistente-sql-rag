@@ -1,10 +1,8 @@
 """Servicio de base de datos SQLite."""
 from contextlib import contextmanager
 import sqlite3
-import os
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(PROJECT_ROOT, "database", "database.sqlite")
+DB_PATH = "/home/germanl/database/database.sqlite"
 
 
 @contextmanager
