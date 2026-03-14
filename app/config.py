@@ -28,11 +28,11 @@ MODEL_PROFILES = {
         "is_cloud": False
     },
     "groq": {
-        "model_name": "groq/compound-mini",
+        "model_name": "groq/llama-3.1-8b-instant",
         "modelfile": None,
         "is_cloud": True,
         "is_groq": True,
-        "description": "Groq Cloud - Compound Mini (fast inference)"
+        "description": "Groq Cloud - Llama 3.1 8B (fast inference)"
     },
     "cloud-qwen": {
         "model_name": "qwen3-coder-next:cloud",
