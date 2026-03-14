@@ -308,5 +308,21 @@
       "products"
     ],
     "sql": "SELECT SUM(dv.cantidad) AS ventas_totales_libras_res_jan_2025\nFROM detalle_venta dv\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN ventas v ON dv.venta_id = v.id\nWHERE p.nombre LIKE '%res%'\n  AND v.fecha >= '2025-01-01'\n  AND v.fecha <= '2025-01-31';"
+  },
+  "margen de ganancia por cada producto de la categoria cerdo": {
+    "tables": [
+      "categorias",
+      "products",
+      "ventas",
+      "detalle_venta"
+    ],
+    "sql": "SELECT p.nombre AS producto,\n       SUM(dv.cantidad * dv.precio_unitario) AS ingresos,\n       (SELECT SUM(costo_compra) FROM inventories WHERE producto_id = p.producto_id) AS costos,\n       SUM(dv.cantidad * dv.precio_unitario) -\n       (SELECT SUM(costo_compra) FROM inventories WHERE producto_id = p.producto_id) AS ganancia_neta\nFROM products p\nJOIN categorias c ON p.categoria_id = c.id\nJOIN detalle_venta dv ON p.producto_id = dv.producto_id\nWHERE c.nombre = 'cerdo' COLLATE NOCASE\nGROUP BY p.producto_id\nORDER BY ganancia_neta DESC;"
+  },
+  "ahora pollo": {
+    "tables": [
+      "migrations",
+      "sqlite_sequence"
+    ],
+    "sql": "SELECT \n    strftime('%Y-%m', v.fecha) AS mes,\n    SUM(dv.cantidad * dv.precio_unitario) AS total_ventas\nFROM ventas v\nJOIN detalle_venta dv ON v.id = dv.venta_id\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nWHERE p.nombre = 'pollo'\nGROUP BY mes;"
   }
 }
