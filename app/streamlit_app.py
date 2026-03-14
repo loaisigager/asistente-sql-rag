@@ -268,7 +268,7 @@ def handle_question(question: str):
     full_question = reformulate_with_context(
         question,
         st.session_state.sql_conversation_history,
-        selected_profile["model_name"]
+        "qwen3-coder-next:cloud"
     )
 
     config = {
