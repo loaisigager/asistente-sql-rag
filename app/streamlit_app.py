@@ -331,7 +331,7 @@ def handle_question(question: str):
         st.session_state.sql_conversation_history.append({
             "role": "user",
             "content": question,
-            "reformulated": full_question if full_question != question else None
+            "reformulated": reformulated_question if reformulated_question != question else None
         })
         if result.get("success"):
             st.session_state.sql_conversation_history.append({

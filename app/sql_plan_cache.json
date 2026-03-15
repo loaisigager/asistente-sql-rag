@@ -236,113 +236,16 @@
     ],
     "sql": "SELECT COUNT(*) AS total_ventas\nFROM ventas;"
   },
-  "ventas totales del mes": {
-    "tables": [
-      "ventas",
-      "detalle_venta",
-      "products"
-    ],
-    "sql": "SELECT \n    strftime('%Y-%m', v.fecha) AS mes,\n    SUM(d.cantidad) AS total_cantidad\nFROM ventas v\nJOIN detalle_venta d ON d.venta_id = v.id\nGROUP BY mes\nORDER BY total_cantidad DESC;"
-  },
-  "libras totales vendidas por categoria en N": {
-    "tables": [
-      "detalle_venta",
-      "products",
-      "ventas",
-      "categorias"
-    ],
-    "sql": "SELECT c.nombre, SUM(dv.cantidad) AS libras_vendidas\nFROM detalle_venta dv\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nWHERE strftime('%Y', dv.created_at) = '2025'\nGROUP BY c.id\nORDER BY libras_vendidas DESC;"
-  },
-  "d\u00eda con m\u00e1s ventas en MES N": {
-    "tables": [
-      "detalle_venta",
-      "products",
-      "ventas"
-    ],
-    "sql": "SELECT v.fecha, SUM(v.total) AS ventas_dia\nFROM ventas v\nWHERE v.fecha BETWEEN '2025-01-01' AND '2025-01-31'\nGROUP BY v.fecha\nORDER BY ventas_dia DESC\nLIMIT 1;"
-  },
-  "cuales son los cinco productos mas vendidos en MES del a\u00f1o pasado": {
-    "tables": [
-      "products",
-      "ventas",
-      "detalle_venta"
-    ],
-    "sql": "SELECT p.nombre,\n       SUM(d.cantidad) AS total_cantidad\nFROM   ventas v\nJOIN   detalle_venta d ON d.venta_id = v.id\nJOIN   products p      ON p.producto_id = d.producto_id\nWHERE  strftime('%Y-%m', v.fecha) = (strftime('%Y', 'now','-1 year') || '-01')\nGROUP  BY p.producto_id, p.nombre\nORDER  BY total_cantidad DESC\nLIMIT  5;"
-  },
-  "ventas de pollo en MES N": {
-    "tables": [
-      "products",
-      "ventas",
-      "detalle_venta"
-    ],
-    "sql": "SELECT v.id AS venta_id,\n       v.fecha,\n       v.total,\n       p.nombre AS producto,\n       dv.cantidad,\n       dv.precio_unitario,\n       (dv.cantidad * dv.precio_unitario) AS subtotal\nFROM ventas v\nJOIN detalle_venta dv ON dv.venta_id = v.id\nJOIN products p ON p.producto_id = dv.producto_id\nWHERE p.nombre LIKE '%pollo%'\n  AND v.fecha BETWEEN '2025-01-01' AND '2025-01-31';"
-  },
-  "productos de la categoria res": {
-    "tables": [
-      "products",
-      "categorias",
-      "detalle_venta"
-    ],
-    "sql": "SELECT p.nombre \nFROM products p \nJOIN categorias c ON p.categoria_id = c.id \nWHERE c.nombre = 'res' COLLATE NOCASE;"
-  },
-  "cuales son los cinco productos mas vendidos en MES del a\u00f1o pasado en la categoria res": {
-    "tables": [
-      "categorias",
-      "detalle_venta",
-      "products",
-      "ventas"
-    ],
-    "sql": "SELECT p.nombre AS producto,\n       SUM(dv.cantidad) AS total_cantidad\nFROM categorias c\nJOIN products p ON p.categoria_id = c.id\nJOIN detalle_venta dv ON dv.producto_id = p.producto_id\nJOIN ventas v ON v.id = dv.venta_id\nWHERE c.nombre = 'res'\n  AND strftime('%Y-%m', v.fecha) = strftime('%Y-01', 'now','-1 year')\nGROUP BY p.producto_id, p.nombre\nORDER BY total_cantidad DESC\nLIMIT 5;"
-  },
-  "ventas totales de libras de pollo en MES N": {
-    "tables": [
-      "detalle_venta",
-      "products"
-    ],
-    "sql": "SELECT SUM(dv.cantidad) AS total_libras_pollo_enero_2025\nFROM detalle_venta dv\nJOIN products p ON dv.producto_id = p.producto_id\nWHERE p.nombre LIKE '%Pollo%'\n  AND strftime('%Y-%m', dv.created_at) = '2025-01';"
-  },
-  "ventas totales de libras de res en MES N": {
-    "tables": [
-      "ventas",
-      "detalle_venta",
-      "products"
-    ],
-    "sql": "SELECT SUM(dv.cantidad) AS ventas_totales_libras_res_jan_2025\nFROM detalle_venta dv\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN ventas v ON dv.venta_id = v.id\nWHERE p.nombre LIKE '%res%'\n  AND v.fecha >= '2025-01-01'\n  AND v.fecha <= '2025-01-31';"
-  },
-  "margen de ganancia por cada producto de la categoria cerdo": {
-    "tables": [
-      "categorias",
-      "products",
-      "ventas",
-      "detalle_venta"
-    ],
-    "sql": "SELECT p.nombre AS producto,\n       SUM(dv.cantidad * dv.precio_unitario) AS ingresos,\n       (SELECT SUM(costo_compra) FROM inventories WHERE producto_id = p.producto_id) AS costos,\n       SUM(dv.cantidad * dv.precio_unitario) -\n       (SELECT SUM(costo_compra) FROM inventories WHERE producto_id = p.producto_id) AS ganancia_neta\nFROM products p\nJOIN categorias c ON p.categoria_id = c.id\nJOIN detalle_venta dv ON p.producto_id = dv.producto_id\nWHERE c.nombre = 'cerdo' COLLATE NOCASE\nGROUP BY p.producto_id\nORDER BY ganancia_neta DESC;"
-  },
-  "ahora pollo": {
-    "tables": [
-      "migrations",
-      "sqlite_sequence"
-    ],
-    "sql": "SELECT \n    strftime('%Y-%m', v.fecha) AS mes,\n    SUM(dv.cantidad * dv.precio_unitario) AS total_ventas\nFROM ventas v\nJOIN detalle_venta dv ON v.id = dv.venta_id\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nWHERE p.nombre = 'pollo'\nGROUP BY mes;"
-  },
   "cu\u00e1nto le he comprado al proveedor sukarne": {
     "tables": [
       "inventories"
     ],
-    "sql": "SELECT i.proveedores, SUM(i.costo_compra) AS total_comprado, COUNT(*) AS num_facturas \nFROM inventories i \nWHERE i.proveedores LIKE '%sukarne%' COLLATE NOCASE \nGROUP BY i.proveedores;"
+    "sql": "SELECT i.proveedores, SUM(i.costo_compra) AS total_comprado, COUNT(*) AS num_facturas\nFROM inventories i\nWHERE i.proveedores LIKE '%sukarne%' COLLATE NOCASE\nGROUP BY i.proveedores;"
   },
-  "cuanto a carnic": {
+  "compras al proveedor carnic": {
     "tables": [
-      "migrations",
-      "sqlite_sequence"
+      "inventories"
     ],
-    "sql": "SELECT \n    strftime('%Y-%m', v.fecha) AS mes,\n    SUM(dv.cantidad * dv.precio_unitario) AS total_ventas_carnic\nFROM ventas v\nJOIN detalle_venta dv ON v.id = dv.venta_id\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nWHERE c.nombre = 'carnic'\nGROUP BY mes\nORDER BY mes;"
-  },
-  "y ha carnic": {
-    "tables": [
-      "migrations",
-      "sqlite_sequence"
-    ],
-    "sql": "SELECT \n    strftime('%Y-%m', v.fecha) AS mes,\n    SUM(dv.cantidad * dv.precio_unitario) AS total_ventas\nFROM ventas v\nJOIN detalle_venta dv ON v.id = dv.venta_id\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nWHERE c.nombre = 'carnic'\nGROUP BY mes\nORDER BY mes;"
+    "sql": "SELECT i.proveedores, SUM(i.costo_compra) AS total_comprado, COUNT(*) AS num_facturas\nFROM inventories i\nWHERE i.proveedores LIKE '%carnic%' COLLATE NOCASE\nGROUP BY i.proveedores;"
   }
 }
