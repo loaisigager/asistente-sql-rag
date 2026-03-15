@@ -94,7 +94,7 @@ USE_RAG = True  # Toggle para habilitar/deshabilitar RAG en tiempo de ejecución
 PROMPT_MODE = "minimal"  # full=todo, schema=solo esquema, minimal=compact+reglas, qwen=ultra-minimal
 USE_CLOUD = False  # Toggle para usar modelo cloud
 USE_GROQ = False  # Toggle para usar Groq en lugar de Ollama
-GROQ_MODEL = "llama-3.1-70b-versatile"  # Modelo Groq por defecto
+GROQ_MODEL = "openai/gpt-oss-120b"  # Modelo Groq por defecto
 GROQ_CONFIG_PATH = os.path.expanduser("~/.groq_config")  # Archivo para guardar API key
 # GROQ_API_KEY se obtiene de variable de ambiente o archivo de configuración
 
@@ -119,11 +119,11 @@ MODEL_PROFILES = {
         "is_cloud": False
     },
     "groq": {
-        "model_name": "llama-3.1-70b-versatile",
+        "model_name": "openai/gpt-oss-120b",
         "modelfile": None,
         "is_cloud": True,
         "is_groq": True,
-        "description": "Groq Cloud - Llama 3.1 70B"
+        "description": "Groq Cloud - GPT-OSS 120B"
     },
     "cloud-qwen": {
         "model_name": "qwen3-coder-next:cloud",
@@ -1812,8 +1812,8 @@ def main():
                         choices=["qwen3-coder-next:cloud", "deepseek-v3.1:671b-cloud"],
                         help="Modelo cloud específico")
     parser.add_argument("--groq", action="store_true", help="Usar Groq API en lugar de Ollama")
-    parser.add_argument("--groq-model", dest="groq_model", default="llama-3.1-70b-versatile",
-                        help="Modelo Groq a usar (default: llama-3.1-70b-versatile)")
+    parser.add_argument("--groq-model", dest="groq_model", default="openai/gpt-oss-120b",
+                        help="Modelo Groq a usar (default: openai/gpt-oss-120b)")
     args = parser.parse_args()
 
     global USE_RAG, MODEL_NAME, PROMPT_MODE, USE_CLOUD, USE_GROQ, GROQ_MODEL

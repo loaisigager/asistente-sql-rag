@@ -28,11 +28,11 @@ MODEL_PROFILES = {
         "is_cloud": False
     },
     "groq": {
-        "model_name": "llama-3.1-70b-versatile",
+        "model_name": "openai/gpt-oss-120b",
         "modelfile": None,
         "is_cloud": True,
         "is_groq": True,
-        "description": "Groq Cloud - Llama 3.1 70B"
+        "description": "Groq Cloud - GPT-OSS 120B"
     },
     "cloud-qwen": {
         "model_name": "qwen3-coder-next:cloud",
