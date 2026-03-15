@@ -59,13 +59,15 @@ Solo devuelve la pregunta reformulada, sin explicaciones."""
             HumanMessage(content=prompt),
         ])
 
-        result = response.content if hasattr(response, 'content') else str(response)
+        result = response.content if hasattr(response, 'content') else response
+        result_str = str(result).strip()
 
-        if result.strip() and result.strip() != question:
-            print(f"🔹 Reformulación: '{question}' → '{result.strip()}'")
-            return result.strip()
+        if result_str and result_str != question.strip():
+            print(f"🔹 Reformulación: '{question}' → '{result_str}'")
+            return result_str
         else:
             print(f"🔹 Reformulación: Sin cambios, retornando original")
+            return question
 
     except Exception as e:
         print(f"⚠️ No se pudo reformular: {e}")

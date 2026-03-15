@@ -324,5 +324,25 @@
       "sqlite_sequence"
     ],
     "sql": "SELECT \n    strftime('%Y-%m', v.fecha) AS mes,\n    SUM(dv.cantidad * dv.precio_unitario) AS total_ventas\nFROM ventas v\nJOIN detalle_venta dv ON v.id = dv.venta_id\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nWHERE p.nombre = 'pollo'\nGROUP BY mes;"
+  },
+  "cu\u00e1nto le he comprado al proveedor sukarne": {
+    "tables": [
+      "inventories"
+    ],
+    "sql": "SELECT i.proveedores, SUM(i.costo_compra) AS total_comprado, COUNT(*) AS num_facturas \nFROM inventories i \nWHERE i.proveedores LIKE '%sukarne%' COLLATE NOCASE \nGROUP BY i.proveedores;"
+  },
+  "cuanto a carnic": {
+    "tables": [
+      "migrations",
+      "sqlite_sequence"
+    ],
+    "sql": "SELECT \n    strftime('%Y-%m', v.fecha) AS mes,\n    SUM(dv.cantidad * dv.precio_unitario) AS total_ventas_carnic\nFROM ventas v\nJOIN detalle_venta dv ON v.id = dv.venta_id\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nWHERE c.nombre = 'carnic'\nGROUP BY mes\nORDER BY mes;"
+  },
+  "y ha carnic": {
+    "tables": [
+      "migrations",
+      "sqlite_sequence"
+    ],
+    "sql": "SELECT \n    strftime('%Y-%m', v.fecha) AS mes,\n    SUM(dv.cantidad * dv.precio_unitario) AS total_ventas\nFROM ventas v\nJOIN detalle_venta dv ON v.id = dv.venta_id\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nWHERE c.nombre = 'carnic'\nGROUP BY mes\nORDER BY mes;"
   }
 }
