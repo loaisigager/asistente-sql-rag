@@ -1012,7 +1012,7 @@ def get_schema_json(cursor):
 # PROMPTS
 # ============================================================
 
-def build_prompt(question, schema, join_hints, examples_text, params, cursor=None, tables=None, prompt_mode="full"):
+def build_prompt(question, schema, join_hints, examples_text, params, cursor=None, tables=None, prompt_mode="full", sql_context=None):
     """Construye el prompt según el modo configurado."""
     global PROMPT_MODE
     
@@ -1036,6 +1036,157 @@ Esquema de la base de datos:
 Pregunta: {question}
 SQL:"""
         return prompt
+    
+    strict_rules = """REGLAS:
+  1. JOINs: ventas->detalle_venta(venta_id), detalle_venta->products(producto_id)
+  2. products.producto_id (NO products.id)
+  3. Fecha: ventas.fecha (NO detalle_venta)
+  4. Costo: costo_compra/COALESCE(cantidad_libras,cantidad_paquetes,cantidad_unidades)
+  5. Top N: ORDER BY col DESC LIMIT N
+  6. Años: strftime('%Y',col), texto: COLLATE NOCASE
+  7. Stock: inventories.existencia (JOIN products)
+  8. Categoría: categorias.nombre = '{valor}' COLLATE NOCASE"""
+    
+    date_instruction = ""
+    if date_ctx['detected']:
+        date_instruction = f"\nFiltro fecha: WHERE fecha BETWEEN '{date_ctx['start']}' AND '{date_ctx['end']}'"
+    
+    # Si tenemos contexto conversacional y es un follow-up, priorizarlo sobre ejemplos RAG
+    follow_up_prompt_addon = ""
+    if sql_context and sql_context.get("is_follow_up"):
+        follow_up_prompt_addon = f"""
+CONTEXTO DE CONVERSACIÓN:
+Pregunta anterior: {sql_context.get('previous_question', '')}
+Respuesta anterior (SQL): {sql_context.get('previous_answer', '')}
+
+INSTRUCCIÓN ESPECIAL PARA SEGUIMIENTO:
+La pregunta actual es un seguimiento de la pregunta anterior. Usa el SQL de la respuesta anterior como referencia para entender qué tipo de información se está buscando.
+Si la pregunta actual parece ser una variación o filtros adicionales de la pregunta anterior, adapta el SQL anterior en consecuencia.
+Por ejemplo, si la pregunta anterior era sobre ventas de X y la actual es sobre ventas de Y, cambia los filtros apropiadamente.
+Mantén la misma estructura de JOINs y columnas cuando sea lógico hacerlo.
+"""
+    
+    # Mode: minimal - esquema compacto + reglas
+    if prompt_mode == "minimal" and cursor is not None and tables is not None:
+        schema_minimal = ""
+        for t in tables:
+            cursor.execute(f"PRAGMA table_info({t})")
+            cols = cursor.fetchall()
+            col_names = ", ".join([c[1] for c in cols])
+            schema_minimal += f"{t}: {col_names}\n"
+        
+        prompt = f"""Genera SOLAMENTE la consulta SQL SQLite.
+        
+TABLAS: {", ".join(tables)}
+{schema_minimal}
+REGLAS:
+- products.producto_id (NO products.id)
+- categorias JOIN products ON products.categoria_id = categorias.id
+- strftime('%Y-%m', fecha) para filtrar por mes
+- GROUP BY y ORDER BY col DESC LIMIT N para Top N
+
+{date_instruction}
+
+{follow_up_prompt_addon if follow_up_prompt_addon else ''}
+
+EXEMPLOS RELEVANTES:
+{examples_text if not follow_up_prompt_addon else '(Usando contexto conversacional como prioridad)'}
+
+PARÁMETROS DETECTADOS:
+{json.dumps(params, indent=2, ensure_ascii=False) if params else "Ninguno"}
+
+INSTRUCCIONES:
+- Genera SOLAMENTE la consulta SQL SQLite válida
+- No incluyas explicaciones, solo el SQL
+- Usa los nombres exactos de tablas y columnas del esquema
+- Aplica los filtros de fecha cuando corresponda
+- Sigue el patrón de los ejemplos cuando sea apropiado
+- Si no estás seguro, retorna una consulta simple que seleccione de las tablas mencionadas
+
+Pregunta: {question}
+SQL:"""
+        
+        return prompt
+    
+    # Mode: qwen - esquema mínimo + reglas para sql-qwen
+    if prompt_mode == "qwen" and cursor is not None and tables is not None:
+        schema_minimal = ""
+        for t in tables:
+            cursor.execute(f"PRAGMA table_info({t})")
+            cols = cursor.fetchall()
+            col_names = ", ".join([c[1] for c in cols])
+            schema_minimal += f"{t}: {col_names}\n"
+        
+        prompt = f"""Genera SOLAMENTE la consulta SQL SQLite.
+        
+TABLAS: {", ".join(tables)}
+{schema_minimal}
+REGLAS:
+- products.producto_id (NO products.id)
+- categorias.nombre (nombre de categoría)
+- ventas: id, fecha, total
+- detalle_venta: venta_id, producto_id, cantidad, precio_unitario
+- categorias JOIN products ON products.categoria_id = categorias.id
+- JOIN ventas->detalle_venta(venta_id), detalle_venta->products(producto_id)
+- strftime('%Y-%m', fecha) para filtrar por mes
+ 
+{date_instruction}
+
+{follow_up_prompt_addon if follow_up_prompt_addon else ''}
+
+EXEMPLOS RELEVANTES:
+{examples_text if not follow_up_prompt_addon else '(Usando contexto conversacional como prioridad)'}
+
+PARÁMETROS DETECTADOS:
+{json.dumps(params, indent=2, ensure_ascii=False) if params else "Ninguno"}
+
+INSTRUCCIONES:
+- Genera SOLAMENTE la consulta SQL SQLite válida
+- No incluyas explicaciones, solo el SQL
+- Usa los nombres exactos de tablas y columnas del esquema
+- Aplica los filtros de fecha cuando corresponda
+- Sigue el patrón de los ejemplos cuando sea apropiado
+- Si no estás seguro, retorna una consulta simple que seleccione de las tablas mencionadas
+
+Pregunta: {question}
+SQL:"""
+        
+        return prompt
+    
+    # Mode: full - todo incluido (default)
+    prompt = f"""Eres un experto en bases de datos SQLite y debes generar una consulta SQL precisa basada en la pregunta proporcionada.
+    
+ESQUEMA DE LA BASE DE DATOS:
+{schema}
+
+UNIDAS DE TIEMPO:
+- Usa strftime('%Y-%m-%d', fecha) para fechas completas
+- Usa strftime('%Y-%m', fecha) para agrupar por mes
+- Usa strftime('%Y', fecha) para agrupar por año
+
+{date_instruction}
+
+{strict_rules}
+
+{follow_up_prompt_addon if follow_up_prompt_addon else ''}
+
+EXEMPLOS RELEVANTES:
+{examples_text if not follow_up_prompt_addon else '(Usando contexto conversacional como prioridad)'}
+
+PARÁMETROS DETECTADOS:
+{json.dumps(params, indent=2, ensure_ascii=False) if params else "Ninguno"}
+
+INSTRUCCIONES:
+- Genera SOLAMENTE la consulta SQL SQLite válida
+- No incluyas explicaciones, solo el SQL
+- Usa los nombres exactos de tablas y columnas del esquema
+- Aplica los filtros de fecha cuando corresponda
+- Sigue el patrón de los ejemplos cuando sea apropiado
+- Si no estás seguro, retorna una consulta simple que seleccione de las tablas mencionadas
+
+Pregunta: {question}
+SQL:"""
+    return prompt
     
     strict_rules = """REGLAS:
  1. JOINs: ventas->detalle_venta(venta_id), detalle_venta->products(producto_id)
@@ -1540,7 +1691,7 @@ def process_question_structured(question: str, cursor, all_tables: list, config:
         question: Pregunta en lenguaje natural
         cursor: Cursor de SQLite
         all_tables: Lista de tablas disponibles
-        config: Configuración opcional con keys: use_rag, prompt_mode, model_name, use_groq, use_cloud, groq_model
+        config: Configuración opcional con keys: use_rag, prompt_mode, model_name, use_groq, use_cloud, groq_model, sql_context, was_reformed
     
     Returns:
         dict con:
@@ -1589,6 +1740,12 @@ def process_question_structured(question: str, cursor, all_tables: list, config:
     
     print_header("PROCESANDO CONSULTA")
     print(f"❓ {question}")
+    
+    # Handle conversational context for follow-up questions
+    sql_context = None
+    if config and config.get("sql_context"):
+        sql_context = config["sql_context"]
+        print(f"🔹 Usando contexto conversacional: {sql_context.get('is_follow_up', False)}")
 
     cache = load_sql_cache()
     key = normalize_question(question)
@@ -1650,7 +1807,7 @@ def process_question_structured(question: str, cursor, all_tables: list, config:
     result["tables"] = tables
 
     print("🧠 Generando SQL con LLM...")
-    prompt = build_prompt(question, schema, join_hints, examples_text, params, cursor, tables, PROMPT_MODE)
+    prompt = build_prompt(question, schema, join_hints, examples_text, params, cursor, tables, PROMPT_MODE, sql_context=sql_context)
 
     if PROMPT_MODE == "cloud":
         print(f"📝 Prompt: ~{len(prompt)} caracteres (esquema JSON completo)")

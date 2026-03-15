@@ -265,11 +265,53 @@ def handle_question(question: str):
 
     selected_profile = MODEL_PROFILES[st.session_state.selected_model_key]
 
-    full_question = reformulate_with_context(
-        question,
-        st.session_state.sql_conversation_history,
-        "qwen3-coder-next:cloud"
-    )
+    # Detectar si hubo reformulación para decidir el contexto de SQL generation
+    was_reformed = False
+    reformulated_question = question
+    
+    if st.session_state.sql_conversation_history:
+        try:
+            reformulated_question = reformulate_with_context(
+                question,
+                st.session_state.sql_conversation_history,
+                "qwen3-coder-next:cloud"
+            )
+            was_reformed = (reformulated_question.strip() != question.strip())
+            if was_reformed:
+                print(f"🔹 Pregunta reformulada: '{question}' → '{reformulated_question}'")
+        except Exception as e:
+            print(f"⚠️ Error en reformulación: {e}")
+            reformulated_question = question
+            was_reformed = False
+    else:
+        reformulated_question = question
+
+    # Preparar contexto para SQL generation
+    sql_context = None
+    if was_reformed and len(st.session_state.sql_conversation_history) >= 2:
+        # Usar el último par QA como contexto para seguir el hilo conversacional
+        last_user_msg = None
+        last_assistant_msg = None
+        
+        # Buscar el último intercambio (user -> assistant)
+        for i in range(len(st.session_state.sql_conversation_history) - 1, -1, -1):
+            msg = st.session_state.sql_conversation_history[i]
+            if msg["role"] == "assistant" and last_user_msg is not None:
+                last_assistant_msg = msg
+                break
+            elif msg["role"] == "user":
+                last_user_msg = msg
+        
+        if last_user_msg and last_assistant_msg:
+            sql_context = {
+                "previous_question": last_user_msg["content"],
+                "previous_answer": last_assistant_msg.get("content", ""),
+                "current_question": reformulated_question,
+                "is_follow_up": True
+            }
+            print(f"🔹 Usando contexto conversacional para SQL generation")
+            print(f"   Pregunta previa: {last_user_msg['content'][:50]}...")
+            print(f"   Pregunta actual: {reformulated_question[:50]}...")
 
     config = {
         "use_rag": st.session_state.use_rag,
@@ -277,11 +319,13 @@ def handle_question(question: str):
         "model_name": selected_profile["model_name"],
         "use_groq": st.session_state.is_groq_model,
         "use_cloud": st.session_state.is_cloud_model,
+        "sql_context": sql_context,  # Nuevo parámetro para contexto conversacional
+        "was_reformed": was_reformed
     }
 
     with get_connection() as conn:
         cursor = conn.cursor()
-        result = process_question_structured(full_question, cursor, all_tables, config=config)
+        result = process_question_structured(reformulated_question, cursor, all_tables, config=config)
 
     if hasattr(st.session_state, 'sql_conversation_history'):
         st.session_state.sql_conversation_history.append({
