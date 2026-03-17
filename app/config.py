@@ -4,10 +4,13 @@ import os
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(PROJECT_ROOT, "database", "database.sqlite")
 
-PAGE_CONFIG = {
+from typing import Any
+
+PAGE_CONFIG: dict[str, Any] = {
     "page_title": "Asistente SQL",
     "page_icon": "🧠",
     "layout": "wide",
+    "initial_sidebar_state": "expanded",
 }
 
 USE_RAG = True

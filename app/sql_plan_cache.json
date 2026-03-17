@@ -247,5 +247,11 @@
       "inventories"
     ],
     "sql": "SELECT i.proveedores, SUM(i.costo_compra) AS total_comprado, COUNT(*) AS num_facturas\nFROM inventories i\nWHERE i.proveedores LIKE '%carnic%' COLLATE NOCASE\nGROUP BY i.proveedores;"
+  },
+  "compras al proveedor carnic en MES N": {
+    "tables": [
+      "inventories"
+    ],
+    "sql": "SELECT i.proveedores, \n       SUM(i.costo_compra) AS total, \n       SUM(i.cantidad_libras) AS libras\nFROM inventories i\nWHERE i.proveedores LIKE '%carnic%' COLLATE NOCASE\n  AND i.fecha_compra BETWEEN '2025-01-01' AND '2025-01-31'\nGROUP BY i.proveedores;"
   }
 }

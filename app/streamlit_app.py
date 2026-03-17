@@ -203,8 +203,10 @@ with st.sidebar:
 
             if need_init:
                 try:
+                    if LangChainChat is None:
+                        raise ImportError("LangChainChat no está disponible")
                     print(f"🔹 Inicializando LangChainChat con modelo: {selected_chat_model['model']}")
-                    chat_instance = LangChainChat(model=selected_chat_model["model"])
+                    chat_instance = LangChainChat(model=selected_chat_model["model"])  # type: ignore[operator]
                     assert chat_instance is not None, "LangChainChat initialization failed"
                     st.session_state.langchain_chat = chat_instance
                     st.success("✅ Chat inicializado")
