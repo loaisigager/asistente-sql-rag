@@ -6,7 +6,7 @@ import time
 
 
 class DatabaseManager:
-    def __init__(self, db_path: str = "/home/germanl/database/database.sqlite"):
+    def __init__(self, db_path: str = "/home/germanl/Code/sqlitequery-project/database/database.sqlite"):
         self.engine = create_engine(
             f"sqlite:///{db_path}",
             connect_args={"check_same_thread": False},

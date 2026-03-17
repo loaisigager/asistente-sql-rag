@@ -6,6 +6,10 @@ project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
+# Cargar variables de entorno desde .env
+from dotenv import load_dotenv
+load_dotenv(os.path.join(project_root, ".env"))
+
 import requests
 import re
 import json
@@ -168,7 +172,7 @@ class SQLGeneratorService:
                     "timestamp": datetime.now().isoformat()
                 }
             
-            conn = sqlite3.connect("/home/germanl/database/database.sqlite")
+            conn = sqlite3.connect("/home/germanl/Code/sqlitequery-project/database/database.sqlite")
             cursor = conn.cursor()
             
             # Cargar catálogos para extracción de parámetros

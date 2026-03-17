@@ -74,7 +74,7 @@ async def validate_sql(request: SQLValidateRequest):
         import sqlparse
         from sqlparse import tokens
         
-        conn = sqlite3.connect("/home/germanl/database/database.sqlite")
+        conn = sqlite3.connect("/home/germanl/Code/sqlitequery-project/database/database.sqlite")
         cursor = conn.cursor()
         
         parsed = sqlparse.parse(request.sql)

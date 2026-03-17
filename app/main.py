@@ -23,7 +23,7 @@ def setup_routes(app: FastAPI):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("🚀 Iniciando SQL API Server...")
-    print("📊 Base de datos: /home/germanl/database/database.sqlite")
+    print("📊 Base de datos: /home/germanl/Code/sqlitequery-project/database/database.sqlite")
     print("📚 Tablas disponibles: ventas, detalle_venta, products, categorias, inventories")
     print("⚡ RAG se carga bajo demanda (lazy load)")
     

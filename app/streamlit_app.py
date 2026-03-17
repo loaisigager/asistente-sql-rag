@@ -60,7 +60,7 @@ def call_fastapi_query(question: str, config: dict) -> dict | None:
             "prompt_mode": config.get("prompt_mode", "minimal"),
             "use_groq": config.get("use_groq", False),
             "use_cloud": config.get("use_cloud", False),
-            "groq_model": config.get("groq_model", "openai/gpt-oss-120b"),
+            "groq_model": config.get("groq_model", "llama-3.3-70b-versatile"),
             "sql_context": config.get("sql_context"),
             "validate_before_execute": True
         }
@@ -415,7 +415,7 @@ def handle_question(question: str):
         "use_groq": st.session_state.is_groq_model,
         "use_cloud": st.session_state.is_cloud_model,
         "sql_context": sql_context,
-        "groq_model": selected_profile.get("groq_model", "openai/gpt-oss-120b"),
+        "groq_model": selected_profile.get("groq_model", "llama-3.3-70b-versatile"),
         "was_reformed": was_reformed
     }
 
