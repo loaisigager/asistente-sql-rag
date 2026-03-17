@@ -180,9 +180,11 @@ class SQLGeneratorService:
             
             # Extraer parámetros
             params = ParameterExtractor.extract(question)
+            print(f"📊 Parámetros extraídos: {params}")
             
             # Detectar tablas
             tables = detect_tables(question, all_tables)
+            print(f"📋 Tablas identificadas: {tables}")
             
             # Obtener schema
             schema = get_schema_sql(cursor, tables)
@@ -192,14 +194,19 @@ class SQLGeneratorService:
             examples_text = ""
             rag_examples = []
             if use_rag and prompt_mode != "cloud":
+                print("🔍 Recuperando ejemplos con RAG...")
                 rag = get_rag_examples()
                 if rag:
                     try:
                         examples = rag.retrieve(question, top_k=2)
                         examples_text = rag.format_context(examples)
                         rag_examples = examples
-                    except Exception:
+                        print(f"✅ {len(examples)} ejemplos RAG recuperados")
+                    except Exception as e:
+                        print(f"⚠️ Error RAG: {e}")
                         examples_text = ""
+            else:
+                print("⚠️ RAG deshabilitado")
             
             # Construir prompt
             prompt = build_prompt(
@@ -214,16 +221,22 @@ class SQLGeneratorService:
                 sql_context=sql_context
             )
             
+            print(f"🔹 Generando SQL con modelo: {groq_model if use_groq else model}")
+            
             # Generar SQL según el proveedor
             if use_groq:
+                print(f"⏳ Enviando a Groq (modelo: {groq_model})...")
                 raw = self._generate_with_groq(prompt, groq_model)
+                print(f"✅ Respuesta Groq recibida ({len(raw)} chars)")
                 model_used = groq_model
             else:
                 # Determinar modelo efectivo
                 effective_model = model
                 if use_cloud or "cloud" in model.lower():
                     effective_model = model
+                print(f"⏳ Enviando a Ollama (modelo: {effective_model})...")
                 raw = self._generate_with_ollama(prompt, effective_model)
+                print(f"✅ Respuesta Ollama recibida ({len(raw)} chars)")
                 model_used = effective_model
             
             # Extraer SQL de la respuesta
@@ -232,11 +245,15 @@ class SQLGeneratorService:
             if not sql:
                 sql = raw.strip()
             
+            print(f"📝 SQL extraído: {sql[:100]}...")
+            
             # Validar seguridad (solo SELECT)
             try:
                 sql = enforce_safe_sql(sql)
+                print("✅ SQL validado (solo SELECT)")
             except ValueError as e:
                 conn.close()
+                print(f"❌ SQL bloqueado: {e}")
                 return {
                     "success": False,
                     "error": f"SQL no permitido: {str(e)}",
@@ -246,6 +263,7 @@ class SQLGeneratorService:
                 }
             
             execution_time = time.time() - start_time
+            print(f"⏱️ Tiempo total: {execution_time:.2f}s")
             
             conn.close()
             
