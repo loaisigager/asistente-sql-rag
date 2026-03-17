@@ -77,7 +77,7 @@ except ImportError:
 import os
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = "/home/germanl/database/databaseuno.sqlite"
+DB_PATH = "/home/germanl/database/database.sqlite"
 OLLAMA_URL = "http://localhost:11434/api/generate"
 MODEL_NAME = "deepseek-coder-1.7b-instruct"
 
@@ -123,6 +123,7 @@ MODEL_PROFILES = {
         "modelfile": None,
         "is_cloud": True,
         "is_groq": True,
+        "groq_model": "openai/gpt-oss-120b",
         "description": "Groq Cloud - GPT-OSS 120B"
     },
     "cloud-qwen": {
@@ -327,15 +328,22 @@ class SQLRAGManager:
         """No retorna reglas (ya están en strict_rules del prompt)."""
         return ""
 
-# Inicializar RAG Manager
-print("🔄 Inicializando RAG (esto puede tardar la primera vez)...")
-RAG = SQLRAGManager()
+# RAG se carga lazy (solo cuando se necesita)
+RAG = None
+_rag_initialized = False
 
-# Cargar knowledge base al inicio (lit tambiénpara Stream funcione)
-if os.path.exists(KNOWLEDGE_PATH):
-    RAG.load_knowledge(KNOWLEDGE_PATH)
-else:
-    print(f"⚠️ Base de conocimiento no encontrada en {KNOWLEDGE_PATH}")
+def get_rag():
+    """Obtiene el gestor RAG, inicializándolo si es necesario."""
+    global RAG, _rag_initialized
+    if not _rag_initialized:
+        print("🔄 Inicializando RAG (lazy load)...")
+        RAG = SQLRAGManager()
+        if os.path.exists(KNOWLEDGE_PATH):
+            RAG.load_knowledge(KNOWLEDGE_PATH)
+        else:
+            print(f"⚠️ Base de conocimiento no encontrada en {KNOWLEDGE_PATH}")
+        _rag_initialized = True
+    return RAG
 
 # ============================================================
 # EXTRACTOR DE PARÁMETROS

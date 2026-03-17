@@ -6,6 +6,7 @@ import os
 import time
 import getpass
 import uuid
+import requests
 from dotenv import load_dotenv
 
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,6 +36,84 @@ try:
 except ImportError:
     LANGCHAIN_AVAILABLE = False
     LangChainChat = None
+
+
+# Configuración FastAPI
+FASTAPI_URL = os.environ.get("FASTAPI_URL", "http://localhost:8000")
+USE_FASTAPI = os.environ.get("USE_FASTAPI", "true").lower() == "true"
+
+
+def call_fastapi_query(question: str, config: dict) -> dict | None:
+    """Llama al endpoint /api/sql/query de FastAPI.
+    
+    Returns:
+        Dict con la respuesta o None si falla la conexión.
+    """
+    if not USE_FASTAPI:
+        return None
+    
+    try:
+        payload = {
+            "question": question,
+            "model": config.get("model_name", "deepseek-coder-1.7b-instruct"),
+            "use_rag": config.get("use_rag", True),
+            "prompt_mode": config.get("prompt_mode", "minimal"),
+            "use_groq": config.get("use_groq", False),
+            "use_cloud": config.get("use_cloud", False),
+            "groq_model": config.get("groq_model", "openai/gpt-oss-120b"),
+            "sql_context": config.get("sql_context"),
+            "validate_before_execute": True
+        }
+        
+        response = requests.post(
+            f"{FASTAPI_URL}/api/sql/query",
+            json=payload,
+            timeout=300
+        )
+        
+        if response.status_code == 200:
+            return response.json()
+        else:
+            print(f"⚠️ FastAPI error: {response.status_code} - {response.text}")
+            return None
+            
+    except requests.exceptions.ConnectionError:
+        print("⚠️ FastAPI no disponible, usando fallback local")
+        return None
+    except Exception as e:
+        print(f"⚠️ Error conectando a FastAPI: {e}")
+        return None
+
+
+def call_fastapi_reformulate(question: str, history: list, model: str = "qwen3-coder-next:cloud") -> str | None:
+    """Llama al endpoint /api/sql/reformulate de FastAPI.
+    
+    Returns:
+        Pregunta reformulada o None si falla.
+    """
+    if not USE_FASTAPI:
+        return None
+    
+    try:
+        payload = {
+            "question": question,
+            "history": history,
+            "model": model
+        }
+        
+        response = requests.post(
+            f"{FASTAPI_URL}/api/sql/reformulate",
+            json=payload,
+            timeout=60
+        )
+        
+        if response.status_code == 200:
+            return response.json().get("reformulated_question")
+        else:
+            return None
+            
+    except Exception:
+        return None
 
 st.set_page_config(**PAGE_CONFIG)
 
@@ -272,19 +351,33 @@ def handle_question(question: str):
     reformulated_question = question
     
     if st.session_state.sql_conversation_history:
-        try:
-            reformulated_question = reformulate_with_context(
-                question,
-                st.session_state.sql_conversation_history,
-                "qwen3-coder-next:cloud"
-            )
+        # Intentar FastAPI primero para reformulación
+        reformulated_via_api = call_fastapi_reformulate(
+            question,
+            st.session_state.sql_conversation_history,
+            "qwen3-coder-next:cloud"
+        )
+        
+        if reformulated_via_api:
+            reformulated_question = reformulated_via_api
             was_reformed = (reformulated_question.strip() != question.strip())
             if was_reformed:
-                print(f"🔹 Pregunta reformulada: '{question}' → '{reformulated_question}'")
-        except Exception as e:
-            print(f"⚠️ Error en reformulación: {e}")
-            reformulated_question = question
-            was_reformed = False
+                print(f"🔹 Pregunta reformulada (FastAPI): '{question}' → '{reformulated_question}'")
+        else:
+            # Fallback: usar reformulator local
+            try:
+                reformulated_question = reformulate_with_context(
+                    question,
+                    st.session_state.sql_conversation_history,
+                    "qwen3-coder-next:cloud"
+                )
+                was_reformed = (reformulated_question.strip() != question.strip())
+                if was_reformed:
+                    print(f"🔹 Pregunta reformulada: '{question}' → '{reformulated_question}'")
+            except Exception as e:
+                print(f"⚠️ Error en reformulación: {e}")
+                reformulated_question = question
+                was_reformed = False
     else:
         reformulated_question = question
 
@@ -321,13 +414,36 @@ def handle_question(question: str):
         "model_name": selected_profile["model_name"],
         "use_groq": st.session_state.is_groq_model,
         "use_cloud": st.session_state.is_cloud_model,
-        "sql_context": sql_context,  # Nuevo parámetro para contexto conversacional
+        "sql_context": sql_context,
+        "groq_model": selected_profile.get("groq_model", "openai/gpt-oss-120b"),
         "was_reformed": was_reformed
     }
 
-    with get_connection() as conn:
-        cursor = conn.cursor()
-        result = process_question_structured(reformulated_question, cursor, all_tables, config=config)
+    # Intentar usar FastAPI primero
+    fastapi_result = call_fastapi_query(reformulated_question, config)
+    
+    if fastapi_result:
+        # Convertir respuesta de FastAPI al formato esperado por Streamlit
+        result = {
+            "success": fastapi_result.get("success", False),
+            "question": fastapi_result.get("question", question),
+            "sql": fastapi_result.get("sql"),
+            "df": pd.DataFrame(fastapi_result.get("rows", [])) if fastapi_result.get("rows") else None,
+            "tables": fastapi_result.get("tables", []),
+            "params": fastapi_result.get("params", {}),
+            "rag_examples": fastapi_result.get("rag_examples", []),
+            "error": fastapi_result.get("error"),
+            "row_count": fastapi_result.get("row_count", 0),
+            "cached": fastapi_result.get("cached", False),
+            "execution_time": fastapi_result.get("execution_time")
+        }
+        print(f"✅ FastAPI query exitosa: {result.get('row_count')} filas")
+    else:
+        # Fallback: usar process_question_structured directamente
+        print("🔄 Usando fallback local (sql_test.py)")
+        with get_connection() as conn:
+            cursor = conn.cursor()
+            result = process_question_structured(reformulated_question, cursor, all_tables, config=config)
 
     if hasattr(st.session_state, 'sql_conversation_history'):
         st.session_state.sql_conversation_history.append({

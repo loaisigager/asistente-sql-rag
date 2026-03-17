@@ -5,6 +5,10 @@ import time
 from ..schemas.validation import (
     SQLGenerateRequest,
     SQLGenerateResponse,
+    SQLQueryRequest,
+    SQLQueryResponse,
+    SQLReformulateRequest,
+    SQLReformulateResponse,
     SQLValidateRequest,
     SQLValidateResponse,
     SQLExecuteRequest,
@@ -70,7 +74,7 @@ async def validate_sql(request: SQLValidateRequest):
         import sqlparse
         from sqlparse import tokens
         
-        conn = sqlite3.connect("/home/germanl/database/databaseuno.sqlite")
+        conn = sqlite3.connect("/home/germanl/database/database.sqlite")
         cursor = conn.cursor()
         
         parsed = sqlparse.parse(request.sql)
@@ -185,3 +189,86 @@ async def get_table_info(table_name: str):
         )
     except Exception:
         raise HTTPException(status_code=404, detail=f"Tabla '{table_name}' no encontrada")
+
+
+@router.post("/sql/query", response_model=SQLQueryResponse)
+async def query_sql(request: SQLQueryRequest):
+    """Endpoint completo: genera SQL y lo ejecuta.
+    
+    Este es el endpoint principal para Streamlit - retorna
+    todo lo necesario: SQL + resultados + metadatos.
+    """
+    result = sql_generator.query(
+        question=request.question,
+        model=request.model,
+        use_rag=request.use_rag,
+        prompt_mode=request.prompt_mode,
+        use_groq=request.use_groq,
+        use_cloud=request.use_cloud,
+        groq_model=request.groq_model,
+        sql_context=request.sql_context,
+        validate_before_execute=request.validate_before_execute
+    )
+    
+    if not result.get("success"):
+        return SQLQueryResponse(
+            success=False,
+            question=request.question,
+            sql=result.get("sql"),
+            valid=False,
+            errors=result.get("errors"),
+            warnings=result.get("warnings"),
+            columns=None,
+            rows=None,
+            row_count=0,
+            tables=result.get("tables"),
+            params=result.get("params"),
+            rag_examples=result.get("rag_examples"),
+            cached=result.get("cached", False),
+            execution_time=result.get("execution_time"),
+            model_used=result.get("model_used", request.model),
+            error=result.get("error")
+        )
+    
+    return SQLQueryResponse(
+        success=True,
+        question=request.question,
+        sql=result.get("sql"),
+        valid=True,
+        errors=None,
+        warnings=result.get("warnings"),
+        columns=result.get("columns"),
+        rows=result.get("rows"),
+        row_count=result.get("row_count", 0),
+        tables=result.get("tables"),
+        params=result.get("params"),
+        rag_examples=result.get("rag_examples"),
+        cached=result.get("cached", False),
+        execution_time=result.get("execution_time"),
+        model_used=result.get("model_used", request.model)
+    )
+
+
+@router.post("/sql/reformulate", response_model=SQLReformulateResponse)
+async def reformulate_question(request: SQLReformulateRequest):
+    """Reformula una pregunta usando el historial de conversación."""
+    try:
+        from ..services.reformulator import reformulate_with_context
+        reformulated = reformulate_with_context(
+            question=request.question,
+            history=request.history,
+            model=request.model
+        )
+        was_reformed = reformulated.strip() != request.question.strip()
+        
+        return SQLReformulateResponse(
+            original_question=request.question,
+            reformulated_question=reformulated,
+            was_reformed=was_reformed,
+            model_used=request.model
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error reformulando pregunta: {str(e)}"
+        )

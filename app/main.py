@@ -4,17 +4,32 @@ from contextlib import asynccontextmanager
 import sys
 import os
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Agregar directorios al path para que funcionen los imports
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+app_dir = os.path.dirname(os.path.abspath(__file__))
 
-from .api.routes import router as api_router
+# Asegurar que el path raíz y app estén disponibles
+for p in [project_root, app_dir]:
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+
+def setup_routes(app: FastAPI):
+    """Setup routes lazily para evitar carga de RAG al inicio."""
+    from .api.routes import router as api_router
+    app.include_router(api_router)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("🚀 Iniciando SQL API Server...")
-    print("📊 Base de datos: /home/germanl/database/databaseuno.sqlite")
+    print("📊 Base de datos: /home/germanl/database/database.sqlite")
     print("📚 Tablas disponibles: ventas, detalle_venta, products, categorias, inventories")
-    print("⚠️  RAG initialization disabled for API server")
+    print("⚡ RAG se carga bajo demanda (lazy load)")
+    
+    # Setup routes lazily
+    setup_routes(app)
+    
     yield
     print("🛑 Servidor detenido")
 
@@ -33,8 +48,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-app.include_router(api_router)
 
 
 @app.get("/")

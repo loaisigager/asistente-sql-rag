@@ -7,7 +7,56 @@ class SQLGenerateRequest(BaseModel):
     question: str = Field(..., description="Pregunta en lenguaje natural")
     model: str = Field(default="deepseek-coder-1.7b-instruct", description="Modelo LLM a usar")
     use_rag: bool = Field(default=True, description="Usar RAG para contexto")
-    prompt_mode: str = Field(default="minimal", description="Modo de prompt: full, schema, minimal, qwen")
+    prompt_mode: str = Field(default="minimal", description="Modo de prompt: full, schema, minimal, qwen, cloud, groq")
+
+
+class SQLQueryRequest(BaseModel):
+    """Request para query completo: generar SQL + ejecutar + retornar resultados."""
+    question: str = Field(..., description="Pregunta en lenguaje natural")
+    model: str = Field(default="deepseek-coder-1.7b-instruct", description="Modelo LLM a usar")
+    use_rag: bool = Field(default=True, description="Usar RAG para contexto")
+    prompt_mode: str = Field(default="minimal", description="Modo de prompt: minimal, full, schema, qwen, cloud, groq")
+    use_groq: bool = Field(default=False, description="Usar Groq en lugar de Ollama")
+    use_cloud: bool = Field(default=False, description="Usar modelo cloud de Ollama")
+    groq_model: str = Field(default="openai/gpt-oss-120b", description="Modelo Groq a usar")
+    sql_context: Optional[Dict[str, Any]] = Field(default=None, description="Contexto conversacional para follow-ups")
+    validate_before_execute: bool = Field(default=True, description="Validar SQL antes de ejecutar")
+
+
+class SQLQueryResponse(BaseModel):
+    """Response completo con SQL generado y resultados ejecutados."""
+    success: bool
+    question: str
+    sql: Optional[str] = None
+    valid: bool = True
+    errors: Optional[List[str]] = None
+    warnings: Optional[List[str]] = None
+    columns: Optional[List[str]] = None
+    rows: Optional[List[Dict[str, Any]]] = None
+    row_count: int = 0
+    tables: Optional[List[str]] = None
+    params: Optional[Dict[str, Any]] = None
+    rag_examples: Optional[List[Dict[str, Any]]] = None
+    cached: bool = False
+    execution_time: Optional[float] = None
+    model_used: str
+    timestamp: datetime = Field(default_factory=datetime.now)
+    error: Optional[str] = None
+
+
+class SQLReformulateRequest(BaseModel):
+    """Request para reformular pregunta con contexto."""
+    question: str = Field(..., description="Pregunta actual del usuario")
+    history: List[Dict[str, str]] = Field(..., description="Historial de conversación")
+    model: str = Field(default="qwen3-coder-next:cloud", description="Modelo a usar para reformulación")
+
+
+class SQLReformulateResponse(BaseModel):
+    """Response con pregunta reformulada."""
+    original_question: str
+    reformulated_question: str
+    was_reformed: bool
+    model_used: str
 
 
 class SQLGenerateResponse(BaseModel):
