@@ -1,12 +1,27 @@
 import os
+import importlib
+from typing import Union
 from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.language_models import BaseChatModel
 
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(project_root, ".env"))
 
 DEFAULT_MODEL = "qwen3-coder-next:cloud"  # Default cloud model
 MEMORY_K = 3  # Ventana de las últimas 3 interacciones (usuario + asistente)
+
+
+def _create_ollama_llm(model: str) -> BaseChatModel:
+    """Crea instancia de ChatOllama intentando langchain_ollama primero."""
+    try:
+        module = importlib.import_module("langchain_ollama")
+        ChatOllama = getattr(module, "ChatOllama")
+        return ChatOllama(model=model, temperature=0.1)
+    except (ImportError, AttributeError):
+        module = importlib.import_module("langchain_community.chat_models")
+        ChatOllama = getattr(module, "ChatOllama")
+        return ChatOllama(model=model, temperature=0.1)
 
 
 class LangChainChat:
@@ -18,6 +33,7 @@ class LangChainChat:
     ):
         self.model = model
         self.memory_k = memory_k
+        self.llm: BaseChatModel
 
         # Check if using Ollama (local or cloud)
         self.use_ollama = model.startswith("ollama://") or ":" in model
@@ -37,61 +53,10 @@ class LangChainChat:
             )
 
             if self.use_ollama_cloud:
-                # Ollama cloud models are proxied through local Ollama
                 print(f"☁️ Usando Ollama Cloud (modelo: {self.ollama_model})")
-                try:
-                    from langchain_ollama import ChatOllama
 
-                    self.llm = ChatOllama(
-                        model=self.ollama_model,
-                        temperature=0.1,
-                    )
-                    print(
-                        "✅ LangChainChat: ChatOllama Cloud inicializado correctamente"
-                    )
-                except ImportError:
-                    try:
-                        from langchain_community.chat_models import ChatOllama
-
-                        self.llm = ChatOllama(
-                            model=self.ollama_model,
-                            temperature=0.1,
-                        )
-                        print(
-                            "✅ LangChainChat: ChatOllama Cloud (community) inicializado correctamente"
-                        )
-                    except ImportError:
-                        raise ImportError(
-                            "langchain_ollama no está instalado. Ejecuta: pip install langchain-ollama"
-                        )
-            else:
-                # Local Ollama
-                try:
-                    from langchain_ollama import ChatOllama
-
-                    self.llm = ChatOllama(
-                        model=self.ollama_model,
-                        temperature=0.1,
-                    )
-                    print(
-                        "✅ LangChainChat: ChatOllama local inicializado correctamente"
-                    )
-                except ImportError:
-                    # Fallback to langchain-community
-                    try:
-                        from langchain_community.chat_models import ChatOllama
-
-                        self.llm = ChatOllama(
-                            model=self.ollama_model,
-                            temperature=0.1,
-                        )
-                        print(
-                            "✅ LangChainChat: ChatOllama (community) inicializado correctamente"
-                        )
-                    except ImportError:
-                        raise ImportError(
-                            "langchain_ollama no está instalado. Ejecuta: pip install langchain-ollama"
-                        )
+            self.llm = _create_ollama_llm(self.ollama_model)
+            print("✅ LangChainChat: ChatOllama inicializado correctamente")
         else:
             # Using Google Gemini
             from langchain_google_genai import ChatGoogleGenerativeAI
@@ -114,7 +79,7 @@ class LangChainChat:
             print("✅ LangChainChat: LLM inicializado correctamente")
 
         # Store chat history manually
-        self.chat_history: list[HumanMessage | AIMessage] = []
+        self.chat_history: list[Union[HumanMessage, AIMessage]] = []
 
         print(f"🔹 Chat history initialized with capacity: {memory_k}")
 
@@ -125,7 +90,7 @@ class LangChainChat:
             )
 
             # Build messages list with history context (sliding window)
-            messages = []
+            messages: list[SystemMessage | HumanMessage | AIMessage] = []
 
             # Add system message
             messages.append(
@@ -163,6 +128,8 @@ class LangChainChat:
             self.chat_history.append(HumanMessage(content=user_input))
             self.chat_history.append(AIMessage(content=response_content))
 
+            if not isinstance(response_content, str):
+                raise TypeError(f"Expected str, got {type(response_content)}")
             return response_content
 
         except Exception as e:

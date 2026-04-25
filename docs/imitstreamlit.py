@@ -10,7 +10,8 @@ st.set_page_config(
 )
 
 # === CSS imitando llama.cpp dark UI ===
-st.markdown("""
+st.markdown(
+    """
 <style>
     /* Fondo general */
     .stApp {
@@ -146,10 +147,13 @@ st.markdown("""
         font-weight: bold;
     }
 </style>
-""", unsafe_allow_html=True)
+""",
+    unsafe_allow_html=True,
+)
 
 
 # === Funciones para conectar a backends ===
+
 
 def query_llamacpp(prompt, history, params):
     """Consulta llama.cpp local"""
@@ -209,12 +213,15 @@ with st.sidebar:
 
     if backend == "Groq (nube)":
         groq_key = st.text_input("API Key de Groq", type="password")
-        model = st.selectbox("Modelo", [
-            "llama-3.3-70b-versatile",
-            "llama-3.1-8b-instant",
-            "mixtral-8x7b-32768",
-            "gemma2-9b-it",
-        ])
+        model = st.selectbox(
+            "Modelo",
+            [
+                "llama-3.3-70b-versatile",
+                "llama-3.1-8b-instant",
+                "mixtral-8x7b-32768",
+                "gemma2-9b-it",
+            ],
+        )
     else:
         model = "local"
 
@@ -271,12 +278,16 @@ if prompt := st.chat_input("Escribe tu mensaje..."):
             }
 
             if backend == "llama.cpp (local)":
-                response = query_llamacpp(prompt, st.session_state.messages[:-1], params)
+                response = query_llamacpp(
+                    prompt, st.session_state.messages[:-1], params
+                )
             else:
                 if not groq_key:
                     response = "❌ Ingresa tu API Key de Groq en la barra lateral."
                 else:
-                    response = query_groq(prompt, st.session_state.messages[:-1], params, groq_key)
+                    response = query_groq(
+                        prompt, st.session_state.messages[:-1], params, groq_key
+                    )
 
             st.markdown(response)
 

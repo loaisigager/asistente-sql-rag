@@ -23,6 +23,7 @@ import getpass
 # Groq import (optional - only needed when using Groq mode)
 try:
     from groq import Groq
+
     GROQ_AVAILABLE = True
 except ImportError:
     GROQ_AVAILABLE = False
@@ -32,15 +33,16 @@ except ImportError:
 # DEPENDENCIAS RAG
 # ============================================================
 
+
 def install_dependencies():
     """Instala dependencias de RAG si no están disponibles."""
-    deps = ['sentence-transformers', 'faiss-cpu', 'numpy']
+    deps = ["sentence-transformers", "faiss-cpu", "numpy"]
     for dep in deps:
         try:
-            if dep == 'sentence-transformers':
-                __import__('sentence_transformers')
-            elif dep == 'faiss-cpu':
-                __import__('faiss')
+            if dep == "sentence-transformers":
+                __import__("sentence_transformers")
+            elif dep == "faiss-cpu":
+                __import__("faiss")
             else:
                 __import__(dep)
         except ImportError:
@@ -48,11 +50,13 @@ def install_dependencies():
             subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", dep])
             print(f"✅ {dep} instalado")
 
+
 # Intentar importar librerías RAG
 try:
     from sentence_transformers import SentenceTransformer
     import faiss
     import numpy as np
+
     RAG_AVAILABLE = True
 except ImportError:
     RAG_AVAILABLE = False
@@ -62,6 +66,7 @@ except ImportError:
         from sentence_transformers import SentenceTransformer
         import faiss
         import numpy as np
+
         RAG_AVAILABLE = True
     except ImportError:
         RAG_AVAILABLE = False
@@ -85,7 +90,9 @@ STRICT_FALLBACK = True
 FAST_MAX_TOKENS = 250
 STRICT_MAX_TOKENS = 700
 
-SQL_CACHE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sql_plan_cache.json")
+SQL_CACHE_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "sql_plan_cache.json"
+)
 OLLAMA_TIMEOUT = 900  # segundos, por defecto 15 minutos para modelos lentos
 OLLAMA_CLOUD_TIMEOUT = 120  # segundos para modelos cloud (más rápidos)
 USE_RAG = True  # Toggle para habilitar/deshabilitar RAG en tiempo de ejecución
@@ -104,48 +111,50 @@ MODEL_PROFILES = {
     "fast": {
         "model_name": "deepseek-coder-1.7b-instruct",
         "modelfile": "modelfiles/deepseek-coder-1.7b.Modelfile",
-        "is_cloud": False
+        "is_cloud": False,
     },
     "stable": {
         "model_name": "deepseek-coder-1.3b-instruct",
         "modelfile": "modelfiles/deepseek-coder-1.3b.Modelfile",
-        "is_cloud": False
+        "is_cloud": False,
     },
     "qwen": {
         "model_name": "qwen-1.7b",
         "modelfile": "modelfiles/qwen-1.7b.Modelfile",
-        "is_cloud": False
+        "is_cloud": False,
     },
     "groq": {
         "model_name": "groq/compound-mini",
         "modelfile": None,
         "is_cloud": True,
         "is_groq": True,
-        "description": "Groq Cloud - Compound Mini (fast inference)"
+        "description": "Groq Cloud - Compound Mini (fast inference)",
     },
     "cloud-qwen": {
         "model_name": "qwen3-coder-next:cloud",
         "modelfile": None,
         "is_cloud": True,
-        "description": "Qwen3 Coder Next Cloud (80B MoE, 3B activos)"
+        "description": "Qwen3 Coder Next Cloud (80B MoE, 3B activos)",
     },
     "cloud-deepseek": {
         "model_name": "deepseek-v3.1:671b-cloud",
         "modelfile": None,
         "is_cloud": True,
-        "description": "DeepSeek V3.1 Cloud (671B)"
-    }
+        "description": "DeepSeek V3.1 Cloud (671B)",
+    },
 }
+
 
 def verify_modelfile(path: str) -> bool:
     """Verifica existencia del Modelfile seleccionado."""
     return os.path.exists(path)
 
+
 def copy_modelfile_to_root(src: str) -> bool:
     """Copia el Modelfile seleccionado al archivo `Modelfile` en repo root.
     Devuelve True si la copia fue exitosa o si el archivo ya existe y es igual.
     """
-    dest = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'Modelfile')
+    dest = os.path.join(os.path.dirname(os.path.dirname(__file__)), "Modelfile")
     try:
         shutil.copy2(src, dest)
         print(f"✅ Modelfile activo copiado a: {dest}")
@@ -154,6 +163,7 @@ def copy_modelfile_to_root(src: str) -> bool:
         print(f"⚠️ No se pudo copiar Modelfile: {e}")
         return False
 
+
 # ============================================================
 # RAG VECTORIAL CON EMBEDDINGS
 # ============================================================
@@ -161,64 +171,67 @@ def copy_modelfile_to_root(src: str) -> bool:
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 KNOWLEDGE_PATH = os.path.join(SCRIPT_DIR, "knowledge_base_vectorial.json")
 
+
 class SQLRAGManager:
     """Gestiona la recuperación de ejemplos y reglas usando embeddings vectoriales."""
-    
-    def __init__(self, model_name='paraphrase-multilingual-MiniLM-L12-v2'):
+
+    def __init__(self, model_name="paraphrase-multilingual-MiniLM-L12-v2"):
         self.model = None
         self.index = None
         self.knowledge_base = []
         self.examples = []
         self.rules = []
-        
+
         if not RAG_AVAILABLE:
             print("⚠️ Librerías RAG no disponibles. Usando modo básico.")
             return
-            
+
         print(f"🧠 Inicializando motor RAG con modelo: {model_name}")
         try:
             self.model = SentenceTransformer(model_name)
         except Exception as e:
             print(f"⚠️ Error cargando modelo RAG: {e}. Usando modo básico.")
             self.model = None
-    
+
     def load_knowledge(self, file_path):
         """Carga la base de conocimiento y construye el índice FAISS."""
         if not os.path.exists(file_path):
             print(f"⚠️ Base de conocimiento no encontrada en {file_path}")
             return
-        
-        with open(file_path, 'r', encoding='utf-8') as f:
+
+        with open(file_path, "r", encoding="utf-8") as f:
             self.knowledge_base = json.load(f)
-        
+
         # Separar ejemplos y reglas
-        self.examples = [kb for kb in self.knowledge_base if kb.get("type") == "example"]
+        self.examples = [
+            kb for kb in self.knowledge_base if kb.get("type") == "example"
+        ]
         self.rules = [kb for kb in self.knowledge_base if kb.get("type") == "rule"]
-        
+
         print("📚 Base de conocimiento cargada:")
         print(f"   - {len(self.examples)} ejemplos")
         print(f"   - {len(self.rules)} reglas")
-        
+
         if not RAG_AVAILABLE or self.model is None:
             print("⚠️ Usando modo básico sin embeddings")
             return
-            
+
         # Preparar textos para embedding
         texts = []
         for item in self.examples:
             # Combinar pregunta y razonamiento para mejor búsqueda semántica
             text = f"{item.get('question', '')} {item.get('reasoning', '')}"
             texts.append(text)
-                
+
         if not texts:
             return
-        
+
         # Generar embeddings
         try:
             print(f"🔢 Generando embeddings para {len(texts)} ejemplos...")
             embeddings = self.model.encode(texts, show_progress_bar=False)
-            embeddings = np.array(embeddings).astype('float32')
-            
+            embeddings = np.array(embeddings).astype("float32")
+
             # Crear índice FAISS
             if faiss is None:
                 print("⚠️ FAISS no disponible")
@@ -230,57 +243,63 @@ class SQLRAGManager:
         except Exception as e:
             print(f"⚠️ Error creando índice RAG: {e}")
             self.index = None
-        
+
     def _normalize_text(self, text):
         """Normaliza texto quitando acentos y convirtiendo a minúsculas."""
         import unicodedata
+
         text = text.lower().strip()
         # Quitar acentos
-        text = ''.join(c for c in unicodedata.normalize('NFD', text)
-                      if unicodedata.category(c) != 'Mn')
+        text = "".join(
+            c
+            for c in unicodedata.normalize("NFD", text)
+            if unicodedata.category(c) != "Mn"
+        )
         return text
-    
+
     def _find_exact_match(self, query):
         """Busca coincidencia exacta (ignorando acentos) o muy similar (fuzzy > 90%)."""
         query_norm = self._normalize_text(query)
-        
+
         for example in self.examples:
-            ex_question = example.get('question', '')
+            ex_question = example.get("question", "")
             ex_norm = self._normalize_text(ex_question)
-            
+
             # Coincidencia exacta
             if query_norm == ex_norm:
                 return example
-            
+
             # Coincidencia casi exacta (query contenido en ejemplo o viceversa)
             if query_norm in ex_norm or ex_norm in query_norm:
                 if len(query_norm) > 10:
                     return example
-            
+
             # Fuzzy matching para typos (sucarne vs sukarne)
             if len(query_norm) > 10 and len(ex_norm) > 10:
                 similarity = Levenshtein.ratio(query_norm, ex_norm)
                 if similarity > 0.90:
                     return example
-        
+
         return None
-    
+
     def retrieve(self, query, top_k=2):
         """Recupera ejemplos relevantes. Si hay coincidencia exacta, devuelve solo ese."""
         # Primero buscar coincidencia exacta
         exact_match = self._find_exact_match(query)
         if exact_match:
-            print(f"   🎯 Coincidencia exacta encontrada: {exact_match.get('question', '')[:50]}...")
+            print(
+                f"   🎯 Coincidencia exacta encontrada: {exact_match.get('question', '')[:50]}..."
+            )
             return [exact_match]
-        
+
         # Si no hay coincidencia exacta, usar búsqueda vectorial
         if self.index is None or self.model is None:
             results = self._keyword_search(query, top_k)
         else:
             try:
-                query_embedding = self.model.encode([query]).astype('float32')
+                query_embedding = self.model.encode([query]).astype("float32")
                 distances, indices = self.index.search(query_embedding, top_k)
-                
+
                 results = []
                 for idx in indices[0]:
                     if idx < len(self.examples):
@@ -288,25 +307,27 @@ class SQLRAGManager:
             except Exception as e:
                 print(f"⚠️ Error en búsqueda RAG: {e}")
                 results = self._keyword_search(query, top_k)
-        
+
         return results
-    
+
     def _keyword_search(self, query, top_k=3):
         """Búsqueda fallback por palabras clave."""
-        q_words = set(re.findall(r'\b\w+\b', query.lower()))
-        
+        q_words = set(re.findall(r"\b\w+\b", query.lower()))
+
         scored = []
         for example in self.examples:
-            ex_text = f"{example.get('question', '')} {example.get('reasoning', '')}".lower()
-            ex_words = set(re.findall(r'\b\w+\b', ex_text))
-            
+            ex_text = (
+                f"{example.get('question', '')} {example.get('reasoning', '')}".lower()
+            )
+            ex_words = set(re.findall(r"\b\w+\b", ex_text))
+
             # Calcular similitud Jaccard
             intersection = len(q_words & ex_words)
             union = len(q_words | ex_words)
             score = intersection / union if union > 0 else 0
-            
+
             scored.append((score, example))
-        
+
         scored.sort(key=lambda x: x[0], reverse=True)
         return [ex for _, ex in scored[:top_k]]
 
@@ -314,16 +335,17 @@ class SQLRAGManager:
         """Formatea ejemplos compactos para el prompt."""
         if not examples:
             return ""
-        
+
         parts = []
         for ex in examples:
             parts.append(f"P: {ex.get('question', '')}\nSQL: {ex.get('sql', '')}")
-        
+
         return "---\n".join(parts)
-    
+
     def format_rules(self):
         """No retorna reglas (ya están en strict_rules del prompt)."""
         return ""
+
 
 # Inicializar RAG Manager
 print("🔄 Inicializando RAG (esto puede tardar la primera vez)...")
@@ -339,46 +361,56 @@ else:
 # EXTRACTOR DE PARÁMETROS
 # ============================================================
 
+
 class ParameterExtractor:
     """Extrae parámetros dinámicos de preguntas en lenguaje natural."""
 
     PATTERNS = {
-        'proveedor': [
-            r'^([A-Za-zÁÉÍÓÚáéíóúñ]+(?:\s+[A-Za-zÁÉÍÓÚáéíóúñ]+)?)',
-            r'(?:proveedor|proveedoría)\s+(?:de\s+)?([A-Za-zÁÉÍÓÚáéíóúñ]+(?:\s+[A-Za-zÁÉÍÓÚáéíóúñ]+)?)',
-            r'(?:comprado a|comprado en)\s+([A-Za-zÁÉÍÓÚáéíóúñ]+(?:\s+[A-Za-zÁÉÍÓÚáéíóúñ]+)?)',
-            r'(?:le |a )\s*([A-Za-zÁÉÍÓÚáéíóúñ]+(?:\s+[A-Za-zÁÉÍÓÚáéíóúñ]+)?)\s*(?:en|el|qué|como)',
+        "proveedor": [
+            r"^([A-Za-zÁÉÍÓÚáéíóúñ]+(?:\s+[A-Za-zÁÉÍÓÚáéíóúñ]+)?)",
+            r"(?:proveedor|proveedoría)\s+(?:de\s+)?([A-Za-zÁÉÍÓÚáéíóúñ]+(?:\s+[A-Za-zÁÉÍÓÚáéíóúñ]+)?)",
+            r"(?:comprado a|comprado en)\s+([A-Za-zÁÉÍÓÚáéíóúñ]+(?:\s+[A-Za-zÁÉÍÓÚáéíóúñ]+)?)",
+            r"(?:le |a )\s*([A-Za-zÁÉÍÓÚáéíóúñ]+(?:\s+[A-Za-zÁÉÍÓÚáéíóúñ]+)?)\s*(?:en|el|qué|como)",
         ],
-        'categoria': [
-            r'(?:categoría|categoria)\s+(?:de\s+)?([A-Za-zÁÉÍÓÚáéíóúñ]+(?:\s+[A-Za-zÁÉÍÓÚáéíóúñ]+)?)',
-            r'de\s+(categoría|categoria)\s+([A-Za-zÁÉÍÓÚáéíóúñ]+)',
+        "categoria": [
+            r"(?:categoría|categoria)\s+(?:de\s+)?([A-Za-zÁÉÍÓÚáéíóúñ]+(?:\s+[A-Za-zÁÉÍÓÚáéíóúñ]+)?)",
+            r"de\s+(categoría|categoria)\s+([A-Za-zÁÉÍÓÚáéíóúñ]+)",
         ],
-        'producto': [
-            r'(?:producto|productos?)\s+(?:llamado|llamada|nombrado|con nombre|de la marca)\s+([A-Za-zÁÉÍÓÚáéíóúñ0-9\s]+)',
-            r'([A-Za-zÁÉÍÓÚáéíóúñ0-9\s]+)\s+(?:de la|de las)',
+        "producto": [
+            r"(?:producto|productos?)\s+(?:llamado|llamada|nombrado|con nombre|de la marca)\s+([A-Za-zÁÉÍÓÚáéíóúñ0-9\s]+)",
+            r"([A-Za-zÁÉÍÓÚáéíóúñ0-9\s]+)\s+(?:de la|de las)",
         ],
-        'mes': [
-            r'(?:en|del|durante|para|por)\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)',
+        "mes": [
+            r"(?:en|del|durante|para|por)\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)",
         ],
-        'año': [
-            r'(?:del?|en|para)\s+(20[0-9]{2})',
+        "año": [
+            r"(?:del?|en|para)\s+(20[0-9]{2})",
         ],
-        'tipo_pago': [
-            r'(?:pagado|pago|forma de pago)\s+(?:con|en|a través de)?\s*(contado|efectivo|transferencia|electrónico|electronico|tarjeta)',
+        "tipo_pago": [
+            r"(?:pagado|pago|forma de pago)\s+(?:con|en|a través de)?\s*(contado|efectivo|transferencia|electrónico|electronico|tarjeta)",
         ],
-        'tipo_producto': [
-            r'(?:tipo de producto|formatos?)\s+(?:de|in)?\s*(libra|libras|paquete|paquetes|unidades)',
+        "tipo_producto": [
+            r"(?:tipo de producto|formatos?)\s+(?:de|in)?\s*(libra|libras|paquete|paquetes|unidades)",
         ],
     }
 
     MESES = {
-        'enero': 1, 'febrero': 2, 'marzo': 3, 'abril': 4,
-        'mayo': 5, 'junio': 6, 'julio': 7, 'agosto': 8,
-        'septiembre': 9, 'octubre': 10, 'noviembre': 11, 'diciembre': 12
+        "enero": 1,
+        "febrero": 2,
+        "marzo": 3,
+        "abril": 4,
+        "mayo": 5,
+        "junio": 6,
+        "julio": 7,
+        "agosto": 8,
+        "septiembre": 9,
+        "octubre": 10,
+        "noviembre": 11,
+        "diciembre": 12,
     }
 
-    TIPO_PAGO_VALIDOS = ['contado', 'electronico']
-    TIPO_PRODUCTO_VALIDOS = ['libra', 'paquete', 'unidades']
+    TIPO_PAGO_VALIDOS = ["contado", "electronico"]
+    TIPO_PRODUCTO_VALIDOS = ["libra", "paquete", "unidades"]
 
     _proveedores = []
     _categorias = []
@@ -396,7 +428,9 @@ class ParameterExtractor:
         cls._productos = []
 
         try:
-            cursor.execute("SELECT DISTINCT proveedores FROM inventories WHERE proveedores IS NOT NULL AND proveedores != ''")
+            cursor.execute(
+                "SELECT DISTINCT proveedores FROM inventories WHERE proveedores IS NOT NULL AND proveedores != ''"
+            )
             cls._proveedores = [row[0] for row in cursor.fetchall()]
             print(f"   📦 {len(cls._proveedores)} proveedores cargados")
         except Exception as e:
@@ -424,21 +458,25 @@ class ParameterExtractor:
         if not text:
             return ""
         import unicodedata
+
         text = text.lower().strip()
-        text = ''.join(c for c in unicodedata.normalize('NFD', text)
-                      if unicodedata.category(c) != 'Mn')
+        text = "".join(
+            c
+            for c in unicodedata.normalize("NFD", text)
+            if unicodedata.category(c) != "Mn"
+        )
         return text
 
     @classmethod
     def _validate_candidate(cls, candidate, catalog, threshold=80, require_exact=False):
         """Valida un candidato contra un catálogo usando fuzzy matching.
-        
+
         Args:
             candidate: Valor extraído de la pregunta
             catalog: Lista de valores válidos de la DB
             threshold: Umbral de similitud (0-100)
             require_exact: Si True, solo acepta match exacto
-            
+
         Returns:
             Tupla (valor_validado, fue_validado)
         """
@@ -474,42 +512,48 @@ class ParameterExtractor:
         if not value:
             return value
 
-        if field == 'proveedor':
+        if field == "proveedor":
             if cls._proveedores:
-                validated, _ = cls._validate_candidate(value, cls._proveedores, threshold=80)
+                validated, _ = cls._validate_candidate(
+                    value, cls._proveedores, threshold=80
+                )
                 return validated
             return value
 
-        elif field == 'categoria':
+        elif field == "categoria":
             if cls._categorias:
-                validated, _ = cls._validate_candidate(value, cls._categorias, threshold=85)
+                validated, _ = cls._validate_candidate(
+                    value, cls._categorias, threshold=85
+                )
                 return validated
             return value
 
-        elif field == 'producto':
+        elif field == "producto":
             if cls._productos:
-                validated, _ = cls._validate_candidate(value, cls._productos, threshold=80)
+                validated, _ = cls._validate_candidate(
+                    value, cls._productos, threshold=80
+                )
                 return validated
             return value
 
-        elif field == 'tipo_pago':
+        elif field == "tipo_pago":
             val_norm = cls._normalize(value)
             for valid in cls.TIPO_PAGO_VALIDOS:
                 if val_norm == cls._normalize(valid):
                     return valid
-            if val_norm in ['efectivo', 'transferencia', 'tarjeta']:
-                return 'contado'
+            if val_norm in ["efectivo", "transferencia", "tarjeta"]:
+                return "contado"
             return value
 
-        elif field == 'tipo_producto':
+        elif field == "tipo_producto":
             val_norm = cls._normalize(value)
             for valid in cls.TIPO_PRODUCTO_VALIDOS:
                 if val_norm == cls._normalize(valid):
                     return valid
-            if val_norm in ['libras']:
-                return 'libra'
-            if val_norm in ['paquetes']:
-                return 'paquete'
+            if val_norm in ["libras"]:
+                return "libra"
+            if val_norm in ["paquetes"]:
+                return "paquete"
             return value
 
         return value
@@ -523,158 +567,247 @@ class ParameterExtractor:
 
         # Productos conocidos que no son proveedores
         productos_known = [
-            'posta de corona', 'pechuga', 'res', 'cerdo', 'pollo',
-            'embutidos', 'carne', 'filete', 'costilla', 'chuleta',
-            'costillar', 'pierna', 'paleta', 'posta', 'filete', 'bandeja'
+            "posta de corona",
+            "pechuga",
+            "res",
+            "cerdo",
+            "pollo",
+            "embutidos",
+            "carne",
+            "filete",
+            "costilla",
+            "chuleta",
+            "costillar",
+            "pierna",
+            "paleta",
+            "posta",
+            "filete",
+            "bandeja",
         ]
-        
+
         # Proveedores conocidos
-        proveedores_known = ['sukarne', 'cacique', 'pollo', 'rico', 'carnes', 'brasas', 'fuego', 'maxi', 'pali', 'pricesmart', 'lacolonia', 'mercado', 'disanicsa', 'alavisa', 'walmart']
-        
+        proveedores_known = [
+            "sukarne",
+            "cacique",
+            "pollo",
+            "rico",
+            "carnes",
+            "brasas",
+            "fuego",
+            "maxi",
+            "pali",
+            "pricesmart",
+            "lacolonia",
+            "mercado",
+            "disanicsa",
+            "alavisa",
+            "walmart",
+        ]
+
         # Categorías conocidas
-        categorias_known = ['pollo', 'res', 'cerdo', 'embutidos', 'botanas', 'congelados', 'condimentos', 'refrescos']
-        
+        categorias_known = [
+            "pollo",
+            "res",
+            "cerdo",
+            "embutidos",
+            "botanas",
+            "congelados",
+            "condimentos",
+            "refrescos",
+        ]
+
         # Palabras que indican producto (no proveedor)
         palabras_producto = [
-            'libras', 'cantidad', 'producto', 'productos',
-            'venta', 'vendido', 'vendidos', 'top', 'ranking',
-            'mas vendido', 'mejor vendido', 'cuanto', 'cuantas',
-            'total', 'sumar', 'agrupar'
+            "libras",
+            "cantidad",
+            "producto",
+            "productos",
+            "venta",
+            "vendido",
+            "vendidos",
+            "top",
+            "ranking",
+            "mas vendido",
+            "mejor vendido",
+            "cuanto",
+            "cuantas",
+            "total",
+            "sumar",
+            "agrupar",
         ]
-        
+
         # Detectar productos en preguntas largas
         if len(words) > 2:
             # Patrones comunes para productos
             patrones_producto = [
-                r'(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) libras?',
-                r'(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:producto|productos)',
-                r'(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:venta|ventas|vendido|vendidos)',
-                r'(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:top|ranking)',
-                r'(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:mas|mejor) vendido',
-                r'(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:total|sumar|agrupar)',
-                r'(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:cantidad|cantidad)',
-                r'(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:libra|libras)',
+                r"(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) libras?",
+                r"(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:producto|productos)",
+                r"(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:venta|ventas|vendido|vendidos)",
+                r"(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:top|ranking)",
+                r"(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:mas|mejor) vendido",
+                r"(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:total|sumar|agrupar)",
+                r"(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:cantidad|cantidad)",
+                r"(?:cuantas|cuantos|cuanto|cuantos?|cuantos?) (?:libra|libras)",
             ]
-            
+
             # Detectar si la pregunta es sobre productos (libras vendidas)
             is_producto = any(p in q for p in palabras_producto)
-            
+
             for pattern in patrones_producto:
                 if re.search(pattern, q):
                     # Si la pregunta es sobre productos, buscar productos conocidos en la pregunta
                     for producto in productos_known:
                         if producto in q:
-                            params['producto'] = producto
+                            params["producto"] = producto
                             break
                     break
-                    
+
             # Si no se encontró producto, intentar con proveedores (solo si no hay indicadores de producto)
-            if 'producto' not in params:
+            if "producto" not in params:
                 if is_producto:
                     # Si hay palabras de producto pero no se encontró producto específico, buscar en productos DB
                     pass
                 else:
                     for proveedor in proveedores_known:
                         if proveedor in q:
-                            params['proveedor'] = proveedor
+                            params["proveedor"] = proveedor
                             break
 
         # Caso 1: Pregunta corta (1-2 palabras)
         if len(words) <= 2:
-            first = words[0] if words else ''
-            
+            first = words[0] if words else ""
+
             if first in productos_known and is_producto:
-                params['producto'] = first
+                params["producto"] = first
             elif first in proveedores_known and not is_producto:
-                params['proveedor'] = first
+                params["proveedor"] = first
             elif first in categorias_known:
-                params['categoria'] = first
+                params["categoria"] = first
             elif len(words) == 2:
                 second = words[1]
-                if first in ['proveedor', 'proveedora']:
-                    params['proveedor'] = second
-                elif first in ['categoria', 'categoría']:
-                    params['categoria'] = second
+                if first in ["proveedor", "proveedora"]:
+                    params["proveedor"] = second
+                elif first in ["categoria", "categoría"]:
+                    params["categoria"] = second
                 elif second in proveedores_known:
-                    params['proveedor'] = second
+                    params["proveedor"] = second
                 elif second in categorias_known:
-                    params['categoria'] = second
+                    params["categoria"] = second
                 else:
-                    params['proveedor'] = second
+                    params["proveedor"] = second
             else:
-                params['proveedor'] = first
+                params["proveedor"] = first
 
         # Caso 2: Preguntas más largas
         else:
             # Proveedor - múltiples patrones
             proveedor_patterns = [
-                r'(?:proveedor|proveedora)\s+(?:de\s+)?([a-záéíóúñ\s]+?)(?:\s+cuánto|\s+cuanto|\s+cantidad|\s+productos|\s+historial|$)',
-                r'(?:comprado a|en)\s+([a-záéíóúñ\s]+?)(?:\s+cuánto|\s+cuanto|\s+cantidad|$)',
-                r'(?:le\s+compré?\s+a|compré?\s+a|vendí?\s+a)\s+([a-záéíóúñ\s]+)',
-                r'(?:le |a)\s+([a-záéíóúñ\s]+?)\s+(?:en|que|qué|cuánto|cuanto)',
+                r"(?:proveedor|proveedora)\s+(?:de\s+)?([a-záéíóúñ\s]+?)(?:\s+cuánto|\s+cuanto|\s+cantidad|\s+productos|\s+historial|$)",
+                r"(?:comprado a|en)\s+([a-záéíóúñ\s]+?)(?:\s+cuánto|\s+cuanto|\s+cantidad|$)",
+                r"(?:le\s+compré?\s+a|compré?\s+a|vendí?\s+a)\s+([a-záéíóúñ\s]+)",
+                r"(?:le |a)\s+([a-záéíóúñ\s]+?)\s+(?:en|que|qué|cuánto|cuanto)",
             ]
             for pattern in proveedor_patterns:
                 match = re.search(pattern, q)
                 if match:
-                    params['proveedor'] = match.group(1).strip()
+                    params["proveedor"] = match.group(1).strip()
                     break
-            
-            if 'proveedor' not in params:
-                known_proveedores = ['sukarne', 'cacique', 'rico', 'carnes', 'brasas', 'fuego']
+
+            if "proveedor" not in params:
+                known_proveedores = [
+                    "sukarne",
+                    "cacique",
+                    "rico",
+                    "carnes",
+                    "brasas",
+                    "fuego",
+                ]
                 for word in words:
                     if word.lower() in known_proveedores:
-                        params['proveedor'] = word
+                        params["proveedor"] = word
                         break
 
             # Categoría - múltiples patrones (primero para evitar conflicto con proveedor)
             categoria_patterns = [
-                r'(?:categoría|categoria)\s+(?:de\s+)?([a-záéíóúñ]+(?:\s+de\s+[a-záéíóúñ]+)?)',
-                r'de\s+(categoría|categoria)\s+([a-záéíóúñ]+)',
-                r'de\s+(pollo|res|cerdo|embutidos|botanas|congelados|condimentos|refrescos)\b',
-                r'de\s+([a-záéíóúñ]+)\s+(?:en|para|del|durante)\s+\w+',
+                r"(?:categoría|categoria)\s+(?:de\s+)?([a-záéíóúñ]+(?:\s+de\s+[a-záéíóúñ]+)?)",
+                r"de\s+(categoría|categoria)\s+([a-záéíóúñ]+)",
+                r"de\s+(pollo|res|cerdo|embutidos|botanas|congelados|condimentos|refrescos)\b",
+                r"de\s+([a-záéíóúñ]+)\s+(?:en|para|del|durante)\s+\w+",
             ]
             for pattern in categoria_patterns:
                 match = re.search(pattern, q)
                 if match:
                     candidate = match.group(1).strip()
                     if cls._categorias:
-                        validated, matched = cls._validate_candidate(candidate, cls._categorias, threshold=85)
+                        validated, matched = cls._validate_candidate(
+                            candidate, cls._categorias, threshold=85
+                        )
                         if matched:
-                            params['categoria'] = validated
+                            params["categoria"] = validated
                             break
-                    if candidate not in ['categoría', 'categoria', 'el', 'la', 'los', 'las']:
-                        params['categoria'] = candidate
+                    if candidate not in [
+                        "categoría",
+                        "categoria",
+                        "el",
+                        "la",
+                        "los",
+                        "las",
+                    ]:
+                        params["categoria"] = candidate
                         break
 
             # Producto
-            match = re.search(r'(?:producto|productos?)\s+(?:de\s+)?([a-záéíóúñ0-9\s]+?)(?:\s+cuánto|\s+cuanto|\s+vendidas|\s+historial|$)', q)
+            match = re.search(
+                r"(?:producto|productos?)\s+(?:de\s+)?([a-záéíóúñ0-9\s]+?)(?:\s+cuánto|\s+cuanto|\s+vendidas|\s+historial|$)",
+                q,
+            )
             if match:
-                params['producto'] = match.group(1).strip()
+                params["producto"] = match.group(1).strip()
 
         # Mes - convertir a número de 2 dígitos (antes que N)
         for mes, num in cls.MESES.items():
-            if mes in q and 'mes' not in params:
-                params['mes'] = f"{num:02d}"
+            if mes in q and "mes" not in params:
+                params["mes"] = f"{num:02d}"
                 break
 
         # Año
-        match = re.search(r'20[12][0-9]', q)
+        match = re.search(r"20[12][0-9]", q)
         if match:
-            params['año'] = match.group(0)
+            params["año"] = match.group(0)
 
         # Número (N en Top N, Últimas N, etc.) - solo si hay palabras clave
-        if any(kw in q for kw in ['top', 'últimas', 'ultimas', 'primeros', 'primeras', 'mejores', 'mayores', 'menos']):
-            num_match = re.search(r'\b([0-9]+)\b', q)
+        if any(
+            kw in q
+            for kw in [
+                "top",
+                "últimas",
+                "ultimas",
+                "primeros",
+                "primeras",
+                "mejores",
+                "mayores",
+                "menos",
+            ]
+        ):
+            num_match = re.search(r"\b([0-9]+)\b", q)
             if num_match:
-                params['N'] = num_match.group(1)
-                params['n'] = num_match.group(1)
+                params["N"] = num_match.group(1)
+                params["n"] = num_match.group(1)
 
         # Stock > 0 o stock distinta de 0
-        if re.search(r'stock\s+(?:mayor|mayores|superior|>)\s*0', q) or re.search(r'stock\s+(?:distinta|distinto|diferente)\s+de\s+0', q):
-            params['stock_gt_0'] = True
+        if re.search(r"stock\s+(?:mayor|mayores|superior|>)\s*0", q) or re.search(
+            r"stock\s+(?:distinta|distinto|diferente)\s+de\s+0", q
+        ):
+            params["stock_gt_0"] = True
 
         # Validar parámetros contra catálogos de la DB
-        for field in ['proveedor', 'categoria', 'producto', 'tipo_pago', 'tipo_producto']:
+        for field in [
+            "proveedor",
+            "categoria",
+            "producto",
+            "tipo_pago",
+            "tipo_producto",
+        ]:
             if field in params:
                 params[field] = cls._validate_param(field, params[field])
 
@@ -683,17 +816,17 @@ class ParameterExtractor:
     @classmethod
     def format_date_filter(cls, params):
         """Genera filtro de fecha basado en parámetros extraídos."""
-        if 'año' in params and 'mes' not in params:
-            year = params['año']
+        if "año" in params and "mes" not in params:
+            year = params["año"]
             return {
-                'detected': True,
-                'start': f"{year}-01-01",
-                'end': f"{year}-12-31",
-                'desc': f"Año {year}"
+                "detected": True,
+                "start": f"{year}-01-01",
+                "end": f"{year}-12-31",
+                "desc": f"Año {year}",
             }
-        elif 'mes' in params:
-            month_val = params['mes']
-            
+        elif "mes" in params:
+            month_val = params["mes"]
+
             # Convertir mes a número si es string
             if isinstance(month_val, str):
                 if month_val.isdigit():
@@ -701,22 +834,22 @@ class ParameterExtractor:
                 elif month_val.lower() in cls.MESES:
                     month = cls.MESES[month_val.lower()]
                 else:
-                    return {'detected': False, 'start': None, 'end': None, 'desc': None}
+                    return {"detected": False, "start": None, "end": None, "desc": None}
             else:
                 month = int(month_val)
-            
-            year = int(params.get('año', datetime.now().year))
+
+            year = int(params.get("año", datetime.now().year))
             import calendar
+
             last_day = calendar.monthrange(year, month)[1]
             month_name = list(cls.MESES.keys())[month - 1]
             return {
-                'detected': True,
-                'start': f"{year}-{month:02d}-01",
-                'end': f"{year}-{month:02d}-{last_day}",
-                'desc': f"{month_name.capitalize()} {year}"
+                "detected": True,
+                "start": f"{year}-{month:02d}-01",
+                "end": f"{year}-{month:02d}-{last_day}",
+                "desc": f"{month_name.capitalize()} {year}",
             }
-        return {'detected': False, 'start': None, 'end': None, 'desc': None}
-
+        return {"detected": False, "start": None, "end": None, "desc": None}
 
 
 # ============================================================
@@ -727,21 +860,21 @@ JOIN_GRAPH = {
     "ventas": {"detalle_venta": "ventas.id = detalle_venta.venta_id"},
     "detalle_venta": {
         "ventas": "detalle_venta.venta_id = ventas.id",
-        "products": "detalle_venta.producto_id = products.producto_id"
+        "products": "detalle_venta.producto_id = products.producto_id",
     },
     "products": {
         "categorias": "products.categoria_id = categorias.id",
         "inventories": "products.producto_id = inventories.producto_id",
-        "detalle_venta": "products.producto_id = detalle_venta.producto_id"
+        "detalle_venta": "products.producto_id = detalle_venta.producto_id",
     },
     "categorias": {
         "products": "categorias.id = products.categoria_id",
-        "inventories": "categorias.id = inventories.categoria_id"
+        "inventories": "categorias.id = inventories.categoria_id",
     },
     "inventories": {
         "products": "inventories.producto_id = products.producto_id",
-        "categorias": "inventories.categoria_id = categorias.id"
-    }
+        "categorias": "inventories.categoria_id = categorias.id",
+    },
 }
 
 PROHIBITED = ["INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "TRUNCATE"]
@@ -750,36 +883,42 @@ PROHIBITED = ["INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "TRUNCATE"]
 # UTILIDADES
 # ============================================================
 
+
 def print_header(title):
     print(f"\n{'='*70}\n🔹 {title}\n{'='*70}")
+
 
 def extract_sql(text):
     text = re.sub(r"```sql|```", "", text)
     m = re.search(r"(SELECT.*?;)", text, re.I | re.S)
     return m.group(1).strip() if m else None
 
+
 def enforce_safe_sql(sql):
     if any(word.lower() in sql.lower() for word in PROHIBITED):
         raise ValueError("SQL no permitido")
     return sql
 
+
 def format_sql(sql):
     return sqlparse.format(sql, reindent=True, keyword_case="upper")
+
 
 def extract_tables_from_sql(sql):
     """Extrae las tablas usadas en un SQL generado."""
     # Buscar tablas después de FROM, JOIN
     tables = set()
-    
+
     # FROM tabla o FROM tabla alias
-    from_matches = re.findall(r'\bFROM\s+(\w+)', sql, re.IGNORECASE)
+    from_matches = re.findall(r"\bFROM\s+(\w+)", sql, re.IGNORECASE)
     tables.update(from_matches)
-    
+
     # JOIN tabla o JOIN tabla alias
-    join_matches = re.findall(r'\bJOIN\s+(\w+)', sql, re.IGNORECASE)
+    join_matches = re.findall(r"\bJOIN\s+(\w+)", sql, re.IGNORECASE)
     tables.update(join_matches)
-    
+
     return list(tables)
+
 
 def validate_sql_columns(cursor, sql, tables):
     errors = []
@@ -792,50 +931,82 @@ def validate_sql_columns(cursor, sql, tables):
         if t == "products" and "id" in table_cols[t]:
             table_cols[t].add("producto_id")
 
-    col_pattern = re.findall(r'(\w+)\.(\w+)', sql)
+    col_pattern = re.findall(r"(\w+)\.(\w+)", sql)
     for table, col in col_pattern:
         if table in table_cols and col not in table_cols[table]:
             errors.append(f"Columna '{table}.{col}' no existe")
 
     return errors
 
+
 def fix_sql_join_products(sql, tables, cursor=None):
     if "products" not in tables:
         return sql
 
     # Corregir errores comunes del modelo
-    sql = re.sub(r'\bproducts\.id\b', 'products.producto_id', sql, flags=re.IGNORECASE)
-    sql = re.sub(r'(\w+)\.productouser_id\b', r'\1.producto_id', sql, flags=re.IGNORECASE)
-    sql = re.sub(r'(\w+)\.producto_user_id\b', r'\1.producto_id', sql, flags=re.IGNORECASE)
+    sql = re.sub(r"\bproducts\.id\b", "products.producto_id", sql, flags=re.IGNORECASE)
+    sql = re.sub(
+        r"(\w+)\.productouser_id\b", r"\1.producto_id", sql, flags=re.IGNORECASE
+    )
+    sql = re.sub(
+        r"(\w+)\.producto_user_id\b", r"\1.producto_id", sql, flags=re.IGNORECASE
+    )
     # Solo corregir products.id o p.id, NO c.id (categorias) ni otros alias
-    sql = re.sub(r'= (products)\.id\b', r'= \1.producto_id', sql, flags=re.IGNORECASE)
-    sql = re.sub(r'= (p)\.id\b', r'= \1.producto_id', sql, flags=re.IGNORECASE)
-    sql = re.sub(r'(\s+)p\.id(\s*=)', r'\1p.producto_id\2', sql)
-    sql = re.sub(r'(\s+)p\.id(\s+GROUP|\s+ORDER|\s+LIMIT|\s*;)', r'\1p.producto_id\2', sql)
+    sql = re.sub(r"= (products)\.id\b", r"= \1.producto_id", sql, flags=re.IGNORECASE)
+    sql = re.sub(r"= (p)\.id\b", r"= \1.producto_id", sql, flags=re.IGNORECASE)
+    sql = re.sub(r"(\s+)p\.id(\s*=)", r"\1p.producto_id\2", sql)
+    sql = re.sub(
+        r"(\s+)p\.id(\s+GROUP|\s+ORDER|\s+LIMIT|\s*;)", r"\1p.producto_id\2", sql
+    )
 
     return sql
+
 
 def fix_sql_categories(sql, tables):
     if "categorias" not in tables:
         return sql
 
-    has_from_cat = re.search(r'FROM\s+categorias\s+\w+', sql, re.IGNORECASE)
+    has_from_cat = re.search(r"FROM\s+categorias\s+\w+", sql, re.IGNORECASE)
 
-    if re.search(r'categor', sql, re.IGNORECASE):
-        sql = re.sub(r'GROUP\s+BY\s+(\w+\.)?categoria_id\b', 'GROUP BY c.id', sql, flags=re.IGNORECASE)
-        sql = re.sub(r'GROUP\s+BY\s+p\.categoria_id\b', 'GROUP BY c.id', sql, flags=re.IGNORECASE)
+    if re.search(r"categor", sql, re.IGNORECASE):
+        sql = re.sub(
+            r"GROUP\s+BY\s+(\w+\.)?categoria_id\b",
+            "GROUP BY c.id",
+            sql,
+            flags=re.IGNORECASE,
+        )
+        sql = re.sub(
+            r"GROUP\s+BY\s+p\.categoria_id\b", "GROUP BY c.id", sql, flags=re.IGNORECASE
+        )
 
-        if not has_from_cat and not re.search(r'JOIN\s+categorias', sql, re.IGNORECASE):
-            sql = re.sub(r'(JOIN\s+products\s+p\s+ON[^\n]+)', r'\1\nJOIN categorias c ON p.categoria_id = c.id', sql, flags=re.IGNORECASE)
+        if not has_from_cat and not re.search(r"JOIN\s+categorias", sql, re.IGNORECASE):
+            sql = re.sub(
+                r"(JOIN\s+products\s+p\s+ON[^\n]+)",
+                r"\1\nJOIN categorias c ON p.categoria_id = c.id",
+                sql,
+                flags=re.IGNORECASE,
+            )
 
     return sql
 
-    if re.search(r'categor', sql, re.IGNORECASE):
-        sql = re.sub(r'GROUP\s+BY\s+(\w+\.)?categoria_id\b', 'GROUP BY c.id', sql, flags=re.IGNORECASE)
-        sql = re.sub(r'GROUP\s+BY\s+p\.categoria_id\b', 'GROUP BY c.id', sql, flags=re.IGNORECASE)
+    if re.search(r"categor", sql, re.IGNORECASE):
+        sql = re.sub(
+            r"GROUP\s+BY\s+(\w+\.)?categoria_id\b",
+            "GROUP BY c.id",
+            sql,
+            flags=re.IGNORECASE,
+        )
+        sql = re.sub(
+            r"GROUP\s+BY\s+p\.categoria_id\b", "GROUP BY c.id", sql, flags=re.IGNORECASE
+        )
 
-        if not re.search(r'categorias\s+c\b|JOIN\s+categorias', sql, re.IGNORECASE):
-            sql = re.sub(r'(JOIN\s+products\s+p\s+ON[^\n]+)', r'\1\nJOIN categorias c ON p.categoria_id = c.id', sql, flags=re.IGNORECASE)
+        if not re.search(r"categorias\s+c\b|JOIN\s+categorias", sql, re.IGNORECASE):
+            sql = re.sub(
+                r"(JOIN\s+products\s+p\s+ON[^\n]+)",
+                r"\1\nJOIN categorias c ON p.categoria_id = c.id",
+                sql,
+                flags=re.IGNORECASE,
+            )
 
         # Desactivado: el modelo ya genera SQL correcto, no agregar alias automáticamente
         # if re.search(r'SELECT\s+.*categoria', sql, re.IGNORECASE) and not re.search(r'c\.nombre', sql, re.IGNORECASE):
@@ -852,22 +1023,28 @@ def postprocess_sql(sql, tables, params):
     # Asegurarse de que si aparece c.<col> exista el JOIN a categorias
     try:
         uses_c = re.search(r"\bc\.", sql, re.IGNORECASE)
-        has_join_cat = re.search(r'JOIN\s+categorias', sql, re.IGNORECASE)
-        has_from_cat = re.search(r'FROM\s+categorias\s+\w+', sql, re.IGNORECASE)
-        
+        has_join_cat = re.search(r"JOIN\s+categorias", sql, re.IGNORECASE)
+        has_from_cat = re.search(r"FROM\s+categorias\s+\w+", sql, re.IGNORECASE)
+
         # Solo agregar JOIN si usa c. Y NO hay FROM categorias Y NO hay JOIN categorias
         if uses_c and not has_from_cat and not has_join_cat:
             join_stmt = "JOIN categorias c ON p.categoria_id = c.id"
             # Insertar antes de WHERE / GROUP BY / ORDER BY si existe, sino antes del ; final
             if re.search(r"\bWHERE\b", sql, re.IGNORECASE):
-                sql = re.sub(r"(\bWHERE\b)", join_stmt + "\n\1", sql, flags=re.IGNORECASE)
+                sql = re.sub(
+                    r"(\bWHERE\b)", join_stmt + "\n\1", sql, flags=re.IGNORECASE
+                )
             elif re.search(r"\bGROUP BY\b", sql, re.IGNORECASE):
-                sql = re.sub(r"(\bGROUP BY\b)", join_stmt + "\n\1", sql, flags=re.IGNORECASE)
+                sql = re.sub(
+                    r"(\bGROUP BY\b)", join_stmt + "\n\1", sql, flags=re.IGNORECASE
+                )
             elif re.search(r"\bORDER BY\b", sql, re.IGNORECASE):
-                sql = re.sub(r"(\bORDER BY\b)", join_stmt + "\n\1", sql, flags=re.IGNORECASE)
+                sql = re.sub(
+                    r"(\bORDER BY\b)", join_stmt + "\n\1", sql, flags=re.IGNORECASE
+                )
             else:
                 sql = sql.rstrip()
-                if sql.endswith(';'):
+                if sql.endswith(";"):
                     sql = sql[:-1] + "\n" + join_stmt + ";"
                 else:
                     sql = sql + "\n" + join_stmt
@@ -876,6 +1053,7 @@ def postprocess_sql(sql, tables, params):
 
     # Corregir comparaciones strftime que tengan una fecha completa RHS 'YYYY-MM-DD'
     try:
+
         def _fix_strftime(rhs_match):
             full = rhs_match.group(0)
             col = rhs_match.group(1)
@@ -885,32 +1063,42 @@ def postprocess_sql(sql, tables, params):
                 return f"strftime('%Y-%m', {col}) = '{yyyy_mm}'"
             return full
 
-        sql = re.sub(r"strftime\('%Y-%m',\s*([^\)]+)\)\s*=\s*(['\"](\d{4}-\d{2}-\d{2})['\"])",
-                     _fix_strftime, sql, flags=re.IGNORECASE)
+        sql = re.sub(
+            r"strftime\('%Y-%m',\s*([^\)]+)\)\s*=\s*(['\"](\d{4}-\d{2}-\d{2})['\"])",
+            _fix_strftime,
+            sql,
+            flags=re.IGNORECASE,
+        )
     except Exception:
         pass
 
     # Si tenemos contexto de fecha detectado, reemplazar comparaciones strftime por BETWEEN start/end
     try:
         date_ctx = ParameterExtractor.format_date_filter(params)
-        if date_ctx.get('detected'):
-            start = date_ctx['start']
-            end = date_ctx['end']
+        if date_ctx.get("detected"):
+            start = date_ctx["start"]
+            end = date_ctx["end"]
             # Reemplazar expresiones del tipo: strftime('%Y-%m', X) = 'YYYY-MM' -> X BETWEEN start AND end
-            sql = re.sub(r"strftime\('%Y-%m',\s*([^\)]+)\)\s*=\s*['\"](\d{4}-\d{2})['\"]",
-                         lambda m: f"{m.group(1)} BETWEEN '{start}' AND '{end}'",
-                         sql, flags=re.IGNORECASE)
+            sql = re.sub(
+                r"strftime\('%Y-%m',\s*([^\)]+)\)\s*=\s*['\"](\d{4}-\d{2})['\"]",
+                lambda m: f"{m.group(1)} BETWEEN '{start}' AND '{end}'",
+                sql,
+                flags=re.IGNORECASE,
+            )
     except Exception:
         pass
 
     return sql
 
+
 def improve_sql_aliases(sql, question):
     return sql
+
 
 # ============================================================
 # SQL CACHE
 # ============================================================
+
 
 def load_sql_cache():
     if os.path.exists(SQL_CACHE_PATH):
@@ -921,9 +1109,11 @@ def load_sql_cache():
             pass
     return {}
 
+
 def save_sql_cache(cache):
     with open(SQL_CACHE_PATH, "w") as f:
         json.dump(cache, f, indent=2)
+
 
 def normalize_question(question):
     q = question.lower()
@@ -932,9 +1122,11 @@ def normalize_question(question):
     q = re.sub(r"\d+", "N", q)
     return q.strip()
 
+
 # ============================================================
 # JOIN HINT GENERATOR
 # ============================================================
+
 
 def generate_join_hints(tables):
     hints = []
@@ -949,25 +1141,28 @@ def generate_join_hints(tables):
                         visited.add(key)
     return "\n".join(hints)
 
+
 # ============================================================
 # CONTEXTO
 # ============================================================
 
+
 def detect_tables(question, all_tables):
     """Detecta tablas basándose en keywords de la pregunta usando domain_map."""
     from domain_map import DOMAIN_MAP
-    
+
     q = question.lower()
     tables = set()
-    
+
     for keyword, info in DOMAIN_MAP.items():
         if keyword in q:
-            tables.add(info['table'])
-            if 'tables' in info:
-                tables.update(info['tables'])
-    
+            tables.add(info["table"])
+            if "tables" in info:
+                tables.update(info["tables"])
+
     tables = list(tables)
     return tables if tables else all_tables[:2]
+
 
 def get_schema_sql(cursor, tables):
     schema = ""
@@ -984,42 +1179,60 @@ def get_schema_sql(cursor, tables):
             schema += ";\n"
     return schema
 
+
 def get_schema_json(cursor):
     """Genera esquema de las tablas principales en formato JSON con columnas, tipos y foreign keys."""
     # Solo tablas relevantes para consultas de negocio
-    relevant_tables = ['products', 'inventories', 'categorias', 'detalle_venta', 'ventas']
-    
+    relevant_tables = [
+        "products",
+        "inventories",
+        "categorias",
+        "detalle_venta",
+        "ventas",
+    ]
+
     schema = {}
     for table in relevant_tables:
         cursor.execute(f"PRAGMA table_info({table})")
         columns = cursor.fetchall()
-        
+
         cursor.execute(f"PRAGMA foreign_key_list({table})")
         fks = {fk[3]: f"{fk[2]}({fk[4]})" for fk in cursor.fetchall()}
-        
+
         schema[table] = {}
         for col in columns:
             col_name, col_type = col[1], col[2]
             if col_name in fks:
                 col_type += f" REFERENCES {fks[col_name]}"
             schema[table][col_name] = col_type
-    
+
     return json.dumps(schema, indent=2, ensure_ascii=False)
+
 
 # ============================================================
 # PROMPTS
 # ============================================================
 
-def build_prompt(question, schema, join_hints, examples_text, params, cursor=None, tables=None, prompt_mode="full"):
+
+def build_prompt(
+    question,
+    schema,
+    join_hints,
+    examples_text,
+    params,
+    cursor=None,
+    tables=None,
+    prompt_mode="full",
+):
     """Construye el prompt según el modo configurado."""
     global PROMPT_MODE
-    
+
     date_ctx = ParameterExtractor.format_date_filter(params)
-    
+
     # Mode: cloud - esquema completo JSON + pregunta (sin RAG, sin ejemplos, sin detección de tablas)
     if prompt_mode == "cloud" and cursor is not None:
         schema_json = get_schema_json(cursor)
-        
+
         prompt = f"""Eres un generador de SQL SQLite. Genera SOLO la consulta SQL, nada más.
 
 REGLAS OBLIGATORIAS:
@@ -1034,7 +1247,7 @@ Esquema de la base de datos:
 Pregunta: {question}
 SQL:"""
         return prompt
-    
+
     strict_rules = """REGLAS:
  1. JOINs: ventas->detalle_venta(venta_id), detalle_venta->products(producto_id)
  2. products.producto_id (NO products.id)
@@ -1046,7 +1259,7 @@ SQL:"""
  8. Categoría: categorias.nombre = '{valor}' COLLATE NOCASE"""
 
     date_instruction = ""
-    if date_ctx['detected']:
+    if date_ctx["detected"]:
         date_instruction = f"\nFiltro fecha: WHERE fecha BETWEEN '{date_ctx['start']}' AND '{date_ctx['end']}'"
 
     # Mode: minimal - esquema compacto + reglas
@@ -1057,7 +1270,7 @@ SQL:"""
             cols = cursor.fetchall()
             col_names = ", ".join([c[1] for c in cols])
             schema_minimal += f"{t}: {col_names}\n"
-        
+
         prompt = f"""Genera SOLAMENTE la consulta SQL SQLite.
 
 TABLAS: {", ".join(tables)}
@@ -1070,13 +1283,13 @@ REGLAS:
 
 Pregunta: {question}
 SQL:"""
-        
+
         # Si hay coincidencia exacta, agregar 1 ejemplo relevante
         if RAG_AVAILABLE and RAG.examples:
             exact_match = RAG._find_exact_match(question)
             if exact_match:
                 prompt += f"\n\nSIGUE ESTE PATRÓN:\n{exact_match.get('sql', '')}"
-        
+
         return prompt
 
     # Mode: qwen - esquema mínimo + reglas para sql-qwen
@@ -1087,7 +1300,7 @@ SQL:"""
             cols = cursor.fetchall()
             col_names = ", ".join([c[1] for c in cols])
             schema_minimal += f"{t}: {col_names}\n"
-        
+
         prompt = f"""Genera SOLAMENTE la consulta SQL SQLite.
 
 TABLAS: {", ".join(tables)}
@@ -1103,13 +1316,13 @@ REGLAS:
 
 Pregunta: {question}
 SQL:"""
-        
+
         # Si hay coincidencia exacta, agregar 1 ejemplo relevante
         if RAG.examples:
             exact_match = RAG._find_exact_match(question)
             if exact_match:
                 prompt += f"\n\nSIGUE ESTE PATRÓN:\n{exact_match.get('sql', '')}"
-        
+
         return prompt
 
     # Mode: groq - mismo esquema que qwen para Groq API
@@ -1181,9 +1394,11 @@ Pregunta: {question}
 SQL:"""
     return prompt
 
+
 # ============================================================
 # OLLAMA CLIENT
 # ============================================================
+
 
 def check_ollama_connection():
     """Verifica si Ollama está respondiendo."""
@@ -1193,28 +1408,32 @@ def check_ollama_connection():
             models = r.json().get("models", [])
             model_names = [m.get("name", "") for m in models]
             is_cloud = MODEL_NAME.endswith(":cloud")
-            
+
             if MODEL_NAME in model_names or f"{MODEL_NAME}:latest" in model_names:
                 if is_cloud:
                     return True, f"✅ Modelo cloud {MODEL_NAME} disponible"
                 return True, f"✅ Modelo {MODEL_NAME} disponible"
             else:
-                return False, f"⚠️ Modelo {MODEL_NAME} no encontrado. Modelos disponibles: {model_names}"
+                return (
+                    False,
+                    f"⚠️ Modelo {MODEL_NAME} no encontrado. Modelos disponibles: {model_names}",
+                )
         return False, f"⚠️ Ollama respondió con status {r.status_code}"
     except Exception as e:
         return False, f"❌ Ollama no responde: {e}"
+
 
 def ollama_generate(prompt, max_tokens):
     """Genera SQL usando Ollama sin límite de tiempo."""
     is_cloud = MODEL_NAME.endswith(":cloud") if MODEL_NAME else False
     timeout = OLLAMA_CLOUD_TIMEOUT if is_cloud else OLLAMA_TIMEOUT
-    
+
     payload = {
         "model": MODEL_NAME,
         "prompt": prompt,
         "temperature": 0.1,
         "num_predict": max_tokens,
-        "stream": True
+        "stream": True,
     }
 
     start_time = time.time()
@@ -1232,16 +1451,24 @@ def ollama_generate(prompt, max_tokens):
             chunk = ""
             try:
                 j = json.loads(line)
-                chunk = j.get("response", "") or j.get("text", "") or j.get("output", "")
+                chunk = (
+                    j.get("response", "") or j.get("text", "") or j.get("output", "")
+                )
             except Exception:
-                chunk = line if isinstance(line, str) else (line.decode("utf-8") if isinstance(line, bytes) else str(line))
+                chunk = (
+                    line
+                    if isinstance(line, str)
+                    else (
+                        line.decode("utf-8") if isinstance(line, bytes) else str(line)
+                    )
+                )
 
             if chunk:
                 text += chunk
                 print(chunk, end="", flush=True)
 
             try:
-                if re.search(r';\s*$', text):
+                if re.search(r";\s*$", text):
                     try:
                         r.close()
                     except Exception:
@@ -1258,7 +1485,9 @@ def ollama_generate(prompt, max_tokens):
         print(f"⏱️  🕐 Tiempo LLM (stream): {minutes}m {seconds}s")
 
         if not text.strip():
-            print("⚠️ No se recibió contenido por streaming, intento no-stream fallback...")
+            print(
+                "⚠️ No se recibió contenido por streaming, intento no-stream fallback..."
+            )
             payload["stream"] = False
             rr = requests.post(OLLAMA_URL, json=payload, timeout=timeout, stream=False)
             try:
@@ -1284,41 +1513,41 @@ def ollama_generate(prompt, max_tokens):
         print(f"❌ Error: {e}")
         return ""
 
+
 def groq_generate(prompt, max_tokens):
     """Genera SQL usando Groq API."""
     if not GROQ_AVAILABLE:
         print("❌ Groq no está instalado. Ejecuta: pip install groq")
         return ""
-    
+
     api_key = os.environ.get("GROQ_API_KEY")
     if not api_key:
-        print("❌ GROQ_API_KEY no configurada. Usa --groq-api-key o exporta GROQ_API_KEY")
+        print(
+            "❌ GROQ_API_KEY no configurada. Usa --groq-api-key o exporta GROQ_API_KEY"
+        )
         return ""
-    
+
     start_time = time.time()
-    
+
     try:
         client = Groq(api_key=api_key)
         print(f"⏳ Enviando a Groq (modelo: {GROQ_MODEL})...")
-        
+
         completion = client.chat.completions.create(
             model=GROQ_MODEL,
             messages=[
                 {
                     "role": "system",
-                    "content": "Eres un experto en SQL. Genera SOLAMENTE la consulta SQL, sin explicaciones."
+                    "content": "Eres un experto en SQL. Genera SOLAMENTE la consulta SQL, sin explicaciones.",
                 },
-                {
-                    "role": "user",
-                    "content": prompt
-                }
+                {"role": "user", "content": prompt},
             ],
             temperature=0.1,
             max_tokens=max_tokens,
         )
-        
+
         text = completion.choices[0].message.content or ""
-        
+
         elapsed = time.time() - start_time
         minutes = int(elapsed // 60)
         seconds = int(elapsed % 60)
@@ -1326,9 +1555,9 @@ def groq_generate(prompt, max_tokens):
         print(f"⏱️  🕐 Tiempo Groq: {minutes}m {seconds}s")
         print(f"📡 Groq response_len: {len(text)}")
         print(text)
-        
+
         return text.strip()
-    
+
     except Exception as e:
         elapsed = time.time() - start_time
         minutes = int(elapsed // 60)
@@ -1337,43 +1566,63 @@ def groq_generate(prompt, max_tokens):
         print(f"❌ Error Groq: {e}")
         return ""
 
+
 def validate_sql_for_question(question, sql):
     """Valida que el SQL responda correctamente a la pregunta.
-    
+
     Returns:
         (is_valid, message)
     """
     q = question.lower()
     sql = sql.lower()
-    
+
     # Detectar tipo de pregunta - orden importante
-    pide_dinero = any(p in q for p in ['dinero', 'pesos', 'dolares', 'costo', 'ganancia', 'facturado', 'ingreso', 'facturación'])
-    pide_precio = any(p in q for p in ['precio', 'total']) and 'cantidad' not in q
-    pide_libras = any(p in q for p in ['libra', 'libras']) and not pide_dinero
-    
+    pide_dinero = any(
+        p in q
+        for p in [
+            "dinero",
+            "pesos",
+            "dolares",
+            "costo",
+            "ganancia",
+            "facturado",
+            "ingreso",
+            "facturación",
+        ]
+    )
+    pide_precio = any(p in q for p in ["precio", "total"]) and "cantidad" not in q
+    pide_libras = any(p in q for p in ["libra", "libras"]) and not pide_dinero
+
     # Verificar SQL
-    tiene_cantidad = 'cantidad' in sql and 'sum(' in sql
-    tiene_precio = any(p in sql for p in ['precio_unitario', 'precio', '*', 'costo_compra'])
-    
+    tiene_cantidad = "cantidad" in sql and "sum(" in sql
+    tiene_precio = any(
+        p in sql for p in ["precio_unitario", "precio", "*", "costo_compra"]
+    )
+
     # Si pide libras explícitamente
     if pide_libras:
-        if 'cantidad *' in sql or 'precio_unitario' in sql or 'costo_compra' in sql:
-            return False, "⚠️ La pregunta pide LIBRAS pero el SQL usa dinero (precio_unitario)"
+        if "cantidad *" in sql or "precio_unitario" in sql or "costo_compra" in sql:
+            return (
+                False,
+                "⚠️ La pregunta pide LIBRAS pero el SQL usa dinero (precio_unitario)",
+            )
         if tiene_cantidad and not tiene_precio:
             return True, "✅ SQL correcto: suma cantidad (libras)"
-    
+
     # Si pide dinero/precio
     if pide_dinero or pide_precio:
         if not tiene_precio:
             return False, "⚠️ La pregunta pide DINERO pero el SQL no incluye precio"
         if tiene_precio:
             return True, "✅ SQL correcto: incluye precio"
-    
+
     return None, ""
+
 
 # ============================================================
 # CORE
 # ============================================================
+
 
 def process_question(question, cursor, all_tables):
     print_header("PROCESANDO CONSULTA")
@@ -1407,7 +1656,7 @@ def process_question(question, cursor, all_tables):
         tables = detect_tables(question, all_tables)
         schema = get_schema_sql(cursor, tables)
         join_hints = generate_join_hints(tables)
-        
+
         print(f"📋 Tablas identificadas: {', '.join(tables)}")
         if params:
             print(f"📊 Parámetros extraídos: {params}")
@@ -1429,22 +1678,26 @@ def process_question(question, cursor, all_tables):
             print("⚠️ RAG deshabilitado — solo coincidencia exacta en build_prompt")
 
     print("🧠 Generando SQL con LLM...")
-    prompt = build_prompt(question, schema, join_hints, examples_text, params, cursor, tables, PROMPT_MODE)
+    prompt = build_prompt(
+        question, schema, join_hints, examples_text, params, cursor, tables, PROMPT_MODE
+    )
 
     if PROMPT_MODE == "cloud":
         print(f"📝 Prompt: ~{len(prompt)} caracteres (esquema JSON completo)")
     else:
         example_count = len(examples)
-        print(f"📝 Prompt: ~{len(prompt)} caracteres, {example_count} ejemplo{'s' if example_count != 1 else ''} incluido{'s' if example_count != 1 else ''}")
+        print(
+            f"📝 Prompt: ~{len(prompt)} caracteres, {example_count} ejemplo{'s' if example_count != 1 else ''} incluido{'s' if example_count != 1 else ''}"
+        )
 
     start_time = time.time()
-    
+
     # Usar Groq o Ollama según corresponda
     if USE_GROQ:
         raw = groq_generate(prompt, STRICT_MAX_TOKENS)
     else:
         raw = ollama_generate(prompt, STRICT_MAX_TOKENS)
-    
+
     elapsed = time.time() - start_time
     print(f"⏱️  LLM: {elapsed:.2f}s")
 
@@ -1464,18 +1717,21 @@ def process_question(question, cursor, all_tables):
     if validation_result is False:
         print(validation_msg)
         print("🔄 Corrigiendo SQL...")
-        correction_prompt = prompt + f"\n\n⚠️ {validation_msg}\nLa pregunta pide LIBRAS (cantidad), NO dinero. Usa SOLO SUM(cantidad) sin multiplicar por precio.\nCorrige el SQL:\n"
-        
+        correction_prompt = (
+            prompt
+            + f"\n\n⚠️ {validation_msg}\nLa pregunta pide LIBRAS (cantidad), NO dinero. Usa SOLO SUM(cantidad) sin multiplicar por precio.\nCorrige el SQL:\n"
+        )
+
         if USE_GROQ:
             raw = groq_generate(correction_prompt, STRICT_MAX_TOKENS)
         else:
             raw = ollama_generate(correction_prompt, STRICT_MAX_TOKENS)
-        
+
         sql = extract_sql(raw)
         if not sql:
             print("❌ No se pudo corregir el SQL")
             return
-    
+
     # Procesar y validar SQL
     try:
         sql = enforce_safe_sql(sql)
@@ -1487,13 +1743,16 @@ def process_question(question, cursor, all_tables):
         if errors:
             print(f"⚠️ Errores de validación: {errors}")
             print("🔄 Intentando regenerar SQL con instrucciones adicionales...")
-            correction_prompt = prompt + f"\n\n⚠️ ERROR EN SQL ANTERIOR: {', '.join(errors)}\nCorrige estos errores y genera el SQL correcto:\n"
-            
+            correction_prompt = (
+                prompt
+                + f"\n\n⚠️ ERROR EN SQL ANTERIOR: {', '.join(errors)}\nCorrige estos errores y genera el SQL correcto:\n"
+            )
+
             if USE_GROQ:
                 raw = groq_generate(correction_prompt, STRICT_MAX_TOKENS)
             else:
                 raw = ollama_generate(correction_prompt, STRICT_MAX_TOKENS)
-            
+
             sql = extract_sql(raw)
             if not sql:
                 print("❌ No se pudo corregir el SQL")
@@ -1508,32 +1767,36 @@ def process_question(question, cursor, all_tables):
         print(f"⏱️  DB: {elapsed:.2f}s")
 
         # Guardar en cache con tablas extraídas del SQL
-        cached_tables = extract_tables_from_sql(sql) if PROMPT_MODE == "cloud" else tables
+        cached_tables = (
+            extract_tables_from_sql(sql) if PROMPT_MODE == "cloud" else tables
+        )
         cache[key] = {"tables": cached_tables, "sql": sql}
         save_sql_cache(cache)
 
-        print("\n" + "="*70)
+        print("\n" + "=" * 70)
         print("📊 SQL GENERADO:")
-        print("="*70)
+        print("=" * 70)
         print(format_sql(sql))
-        print("\n" + "="*70)
+        print("\n" + "=" * 70)
         print("📋 RESULTADOS:")
-        print("="*70)
+        print("=" * 70)
         print(tabulate(df, headers="keys", tablefmt="fancy_grid", showindex=False))
         print(f"\n✅ {len(df)} fila(s) devuelta(s)")
-        
+
     except Exception as e:
         print(f"❌ Error: {e}")
         if sql:
             print(f"\nSQL problemático:\n{sql}")
 
+
 # ============================================================
 # STRUCTURED OUTPUT (para Streamlit)
 # ============================================================
 
+
 def process_question_structured(question: str, cursor, all_tables: list) -> dict:
     """Procesa pregunta y retorna estructura de datos (para Streamlit UI).
-    
+
     Returns:
         dict con:
         - 'success': bool
@@ -1559,7 +1822,7 @@ def process_question_structured(question: str, cursor, all_tables: list) -> dict
         "row_count": 0,
         "cached": False,
     }
-    
+
     print_header("PROCESANDO CONSULTA")
     print(f"❓ {question}")
 
@@ -1578,7 +1841,11 @@ def process_question_structured(question: str, cursor, all_tables: list) -> dict
             elapsed = time.time() - start_time
             print(f"⏱️  DB: {elapsed:.2f}s")
             print(format_sql(result["sql"]))
-            print(tabulate(result["df"], headers="keys", tablefmt="fancy_grid", showindex=False))
+            print(
+                tabulate(
+                    result["df"], headers="keys", tablefmt="fancy_grid", showindex=False
+                )
+            )
             return result
         except Exception as e:
             result["error"] = str(e)
@@ -1598,7 +1865,7 @@ def process_question_structured(question: str, cursor, all_tables: list) -> dict
         tables = detect_tables(question, all_tables)
         schema = get_schema_sql(cursor, tables)
         join_hints = generate_join_hints(tables)
-        
+
         print(f"📋 Tablas identificadas: {', '.join(tables)}")
         if params:
             print(f"📊 Parámetros extraídos: {params}")
@@ -1623,21 +1890,25 @@ def process_question_structured(question: str, cursor, all_tables: list) -> dict
     result["tables"] = tables
 
     print("🧠 Generando SQL con LLM...")
-    prompt = build_prompt(question, schema, join_hints, examples_text, params, cursor, tables, PROMPT_MODE)
+    prompt = build_prompt(
+        question, schema, join_hints, examples_text, params, cursor, tables, PROMPT_MODE
+    )
 
     if PROMPT_MODE == "cloud":
         print(f"📝 Prompt: ~{len(prompt)} caracteres (esquema JSON completo)")
     else:
         example_count = len(examples)
-        print(f"📝 Prompt: ~{len(prompt)} caracteres, {example_count} ejemplo{'s' if example_count != 1 else ''} incluido{'s' if example_count != 1 else ''}")
+        print(
+            f"📝 Prompt: ~{len(prompt)} caracteres, {example_count} ejemplo{'s' if example_count != 1 else ''} incluido{'s' if example_count != 1 else ''}"
+        )
 
     start_time = time.time()
-    
+
     if USE_GROQ:
         raw = groq_generate(prompt, STRICT_MAX_TOKENS)
     else:
         raw = ollama_generate(prompt, STRICT_MAX_TOKENS)
-    
+
     elapsed = time.time() - start_time
     print(f"⏱️  LLM: {elapsed:.2f}s")
 
@@ -1658,19 +1929,22 @@ def process_question_structured(question: str, cursor, all_tables: list) -> dict
     if validation_result is False:
         print(validation_msg)
         print("🔄 Corrigiendo SQL...")
-        correction_prompt = prompt + f"\n\n⚠️ {validation_msg}\nLa pregunta pide LIBRAS (cantidad), NO dinero. Usa SOLO SUM(cantidad) sin multiplicar por precio.\nCorrige el SQL:\n"
-        
+        correction_prompt = (
+            prompt
+            + f"\n\n⚠️ {validation_msg}\nLa pregunta pide LIBRAS (cantidad), NO dinero. Usa SOLO SUM(cantidad) sin multiplicar por precio.\nCorrige el SQL:\n"
+        )
+
         if USE_GROQ:
             raw = groq_generate(correction_prompt, STRICT_MAX_TOKENS)
         else:
             raw = ollama_generate(correction_prompt, STRICT_MAX_TOKENS)
-        
+
         sql = extract_sql(raw)
         if not sql:
             result["error"] = "No se pudo corregir el SQL"
             print("❌ No se pudo corregir el SQL")
             return result
-    
+
     try:
         sql = enforce_safe_sql(sql)
         sql = fix_sql_join_products(sql, tables, cursor)
@@ -1681,13 +1955,16 @@ def process_question_structured(question: str, cursor, all_tables: list) -> dict
         if errors:
             print(f"⚠️ Errores de validación: {errors}")
             print("🔄 Intentando regenerar SQL con instrucciones adicionales...")
-            correction_prompt = prompt + f"\n\n⚠️ ERROR EN SQL ANTERIOR: {', '.join(errors)}\nCorrige estos errores y genera el SQL correcto:\n"
-            
+            correction_prompt = (
+                prompt
+                + f"\n\n⚠️ ERROR EN SQL ANTERIOR: {', '.join(errors)}\nCorrige estos errores y genera el SQL correcto:\n"
+            )
+
             if USE_GROQ:
                 raw = groq_generate(correction_prompt, STRICT_MAX_TOKENS)
             else:
                 raw = ollama_generate(correction_prompt, STRICT_MAX_TOKENS)
-            
+
             sql = extract_sql(raw)
             if not sql:
                 result["error"] = "No se pudo corregir el SQL"
@@ -1702,7 +1979,9 @@ def process_question_structured(question: str, cursor, all_tables: list) -> dict
         elapsed = time.time() - start_time
         print(f"⏱️  DB: {elapsed:.2f}s")
 
-        cached_tables = extract_tables_from_sql(sql) if PROMPT_MODE == "cloud" else tables
+        cached_tables = (
+            extract_tables_from_sql(sql) if PROMPT_MODE == "cloud" else tables
+        )
         cache[key] = {"tables": cached_tables, "sql": sql}
         save_sql_cache(cache)
 
@@ -1711,19 +1990,19 @@ def process_question_structured(question: str, cursor, all_tables: list) -> dict
         result["success"] = True
         result["row_count"] = len(df)
 
-        print("\n" + "="*70)
+        print("\n" + "=" * 70)
         print("📊 SQL GENERADO:")
-        print("="*70)
+        print("=" * 70)
         print(format_sql(sql))
-        print("\n" + "="*70)
+        print("\n" + "=" * 70)
         print("📋 RESULTADOS:")
-        print("="*70)
+        print("=" * 70)
         print(tabulate(df, headers="keys", tablefmt="fancy_grid", showindex=False))
         print(f"\n✅ {len(df)} fila(s) devuelta(s)")
-        
+
     except Exception as e:
         result["error"] = str(e)
-        result["sql"] = sql if 'sql' in locals() else None
+        result["sql"] = sql if "sql" in locals() else None
         print(f"❌ Error: {e}")
         if result["sql"]:
             print(f"\nSQL problemático:\n{result['sql']}")
@@ -1735,29 +2014,31 @@ def process_question_structured(question: str, cursor, all_tables: list) -> dict
 # MAIN
 # ============================================================
 
+
 def load_groq_api_key():
     """Carga la API key de Groq desde archivo de configuración o variable de ambiente."""
     # Primero intentar con variable de ambiente
     api_key = os.environ.get("GROQ_API_KEY")
     if api_key:
         return api_key
-    
+
     # Luego intentar cargar desde archivo de configuración
     if os.path.exists(GROQ_CONFIG_PATH):
         try:
-            with open(GROQ_CONFIG_PATH, 'r') as f:
+            with open(GROQ_CONFIG_PATH, "r") as f:
                 api_key = f.read().strip()
                 if api_key:
                     return api_key
         except Exception:
             pass
-    
+
     return None
+
 
 def save_groq_api_key(api_key):
     """Guarda la API key de Groq en archivo de configuración local."""
     try:
-        with open(GROQ_CONFIG_PATH, 'w') as f:
+        with open(GROQ_CONFIG_PATH, "w") as f:
             f.write(api_key.strip())
         os.chmod(GROQ_CONFIG_PATH, 0o600)  # Solo lectura/escritura para el dueño
         print(f"✅ API key guardada en {GROQ_CONFIG_PATH}")
@@ -1766,19 +2047,40 @@ def save_groq_api_key(api_key):
         print(f"⚠️ No se pudo guardar la API key: {e}")
         return False
 
+
 def main():
     parser = argparse.ArgumentParser(description="Asistente SQL (RAG opcional)")
-    parser.add_argument("--no-rag", dest="no_rag", action="store_true", help="Deshabilitar RAG")
+    parser.add_argument(
+        "--no-rag", dest="no_rag", action="store_true", help="Deshabilitar RAG"
+    )
     parser.add_argument("--model", dest="model", help="Modelo Ollama a usar")
-    parser.add_argument("--prompt-mode", dest="prompt_mode", choices=["full", "schema", "minimal", "qwen", "cloud", "groq"],
-                        default="minimal", help="Modo del prompt: full=todo, schema=sin RAG, minimal=compacto, qwen=ultra-minimal, cloud=esquema JSON completo, groq=Groq API")
-    parser.add_argument("--cloud", action="store_true", help="Usar modelo cloud (qwen3-coder-next:cloud)")
-    parser.add_argument("--cloud-model", dest="cloud_model",
-                        choices=["qwen3-coder-next:cloud", "deepseek-v3.1:671b-cloud"],
-                        help="Modelo cloud específico")
-    parser.add_argument("--groq", action="store_true", help="Usar Groq API en lugar de Ollama")
-    parser.add_argument("--groq-model", dest="groq_model", default="groq/compound-mini",
-                        help="Modelo Groq a usar (default: groq/compound-mini)")
+    parser.add_argument(
+        "--prompt-mode",
+        dest="prompt_mode",
+        choices=["full", "schema", "minimal", "qwen", "cloud", "groq"],
+        default="minimal",
+        help="Modo del prompt: full=todo, schema=sin RAG, minimal=compacto, qwen=ultra-minimal, cloud=esquema JSON completo, groq=Groq API",
+    )
+    parser.add_argument(
+        "--cloud",
+        action="store_true",
+        help="Usar modelo cloud (qwen3-coder-next:cloud)",
+    )
+    parser.add_argument(
+        "--cloud-model",
+        dest="cloud_model",
+        choices=["qwen3-coder-next:cloud", "deepseek-v3.1:671b-cloud"],
+        help="Modelo cloud específico",
+    )
+    parser.add_argument(
+        "--groq", action="store_true", help="Usar Groq API en lugar de Ollama"
+    )
+    parser.add_argument(
+        "--groq-model",
+        dest="groq_model",
+        default="groq/compound-mini",
+        help="Modelo Groq a usar (default: groq/compound-mini)",
+    )
     args = parser.parse_args()
 
     global USE_RAG, MODEL_NAME, PROMPT_MODE, USE_CLOUD, USE_GROQ, GROQ_MODEL
@@ -1791,14 +2093,14 @@ def main():
         USE_GROQ = True
         GROQ_MODEL = args.groq_model
         print(f"🚀 Modo GROQ activado: {GROQ_MODEL}")
-        
+
         if not GROQ_AVAILABLE:
             print("❌ Groq no está instalado. Ejecuta: pip install groq")
             return
-        
+
         # Intentar cargar API key
         api_key = load_groq_api_key()
-        
+
         if not api_key:
             # Solicitar API key interactivamente
             print("\n📝 Configuración de Groq API")
@@ -1806,10 +2108,10 @@ def main():
             print("Ingresa tu API key de Groq:")
             print("(Se guardará en ~/.groq_config para uso futuro)")
             print("=" * 50)
-            
+
             try:
                 api_key = getpass.getpass("🔑 GROQ_API_KEY: ").strip()
-                
+
                 if api_key:
                     # Guardar en archivo de configuración
                     if save_groq_api_key(api_key):
@@ -1837,7 +2139,9 @@ def main():
         USE_CLOUD = True
         if args.cloud_model:
             MODEL_NAME = args.cloud_model
-            selected_profile = "cloud-qwen" if "qwen" in args.cloud_model else "cloud-deepseek"
+            selected_profile = (
+                "cloud-qwen" if "qwen" in args.cloud_model else "cloud-deepseek"
+            )
         else:
             MODEL_NAME = "qwen3-coder-next:cloud"
             selected_profile = "cloud-qwen"
@@ -1849,27 +2153,41 @@ def main():
 
         if args.model:
             for k, v in MODEL_PROFILES.items():
-                if args.model == k or args.model == v.get('model_name'):
+                if args.model == k or args.model == v.get("model_name"):
                     selected_profile = k
-                    MODEL_NAME = v.get('model_name')
+                    MODEL_NAME = v.get("model_name")
                     break
             if selected_profile is None:
                 MODEL_NAME = args.model
 
         if selected_profile is None and not user_provided_model:
-            prompt_mode_map = {"minimal": "fast", "full": "stable", "schema": "stable", "qwen": "qwen", "groq": "groq"}
+            prompt_mode_map = {
+                "minimal": "fast",
+                "full": "stable",
+                "schema": "stable",
+                "qwen": "qwen",
+                "groq": "groq",
+            }
             selected_profile = prompt_mode_map.get(PROMPT_MODE, "fast")
-            MODEL_NAME = MODEL_PROFILES.get(selected_profile, {}).get('model_name', MODEL_NAME)
+            MODEL_NAME = MODEL_PROFILES.get(selected_profile, {}).get(
+                "model_name", MODEL_NAME
+            )
 
     # Intentar aplicar Modelfile asociado (si existe)
-    modelfile_rel = MODEL_PROFILES.get(selected_profile, {}).get('modelfile')
+    modelfile_rel = MODEL_PROFILES.get(selected_profile, {}).get("modelfile")
     if modelfile_rel:
         repo_root = os.path.dirname(os.path.dirname(__file__))
-        modelfile_path = modelfile_rel if os.path.isabs(modelfile_rel) else os.path.join(repo_root, modelfile_rel)
+        modelfile_path = (
+            modelfile_rel
+            if os.path.isabs(modelfile_rel)
+            else os.path.join(repo_root, modelfile_rel)
+        )
         if verify_modelfile(modelfile_path):
             copy_modelfile_to_root(modelfile_path)
         else:
-            print(f"⚠️ Modelfile no encontrado para perfil '{selected_profile}': {modelfile_path}")
+            print(
+                f"⚠️ Modelfile no encontrado para perfil '{selected_profile}': {modelfile_path}"
+            )
 
     print_header("ASISTENTE SQL v6.0")
 
@@ -1901,7 +2219,7 @@ def main():
             print("✅ Motor RAG listo con embeddings")
     else:
         print("\n⚠️ RAG deshabilitado")
-    
+
     print(f"\n📊 Base de datos: {DB_PATH}")
     print(f"📐 Modo prompt: {PROMPT_MODE}")
 
@@ -1916,8 +2234,8 @@ def main():
 
     print("\n📦 Cargando catálogos de validación...")
     ParameterExtractor.load_catalogs(cursor)
-    
-    print("\n" + "="*70)
+
+    print("\n" + "=" * 70)
     print("💡 EJEMPLOS DE PREGUNTAS:")
     print("-" * 70)
     examples = [
@@ -1929,37 +2247,39 @@ def main():
     ]
     for ex in examples:
         print(f"   • {ex}")
-    print("="*70)
+    print("=" * 70)
     print("\n📝 Escribe tu pregunta (o 'salir' para terminar)")
 
     while True:
         try:
             q = input("\n👤 Tú: ").strip()
-            
+
             if not q:
                 continue
-            
+
             if q.lower() in ("salir", "exit", "quit", "q"):
                 print("\n👋 ¡Hasta luego!")
                 break
-                
-            if q.lower() == 'clear':
-                os.system('cls' if os.name == 'nt' else 'clear')
+
+            if q.lower() == "clear":
+                os.system("cls" if os.name == "nt" else "clear")
                 continue
-            
+
             if q:
                 process_question(q, cursor, all_tables)
-                
+
         except KeyboardInterrupt:
             print("\n\n👋 Interrumpido por el usuario. ¡Adiós!")
             break
         except Exception as e:
             print(f"\n❌ Error inesperado: {e}")
             import traceback
+
             traceback.print_exc()
 
     conn.close()
     print("\n🔒 Conexión a BD cerrada.")
+
 
 if __name__ == "__main__":
     main()
