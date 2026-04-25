@@ -17,19 +17,24 @@ for p in [project_root, app_dir]:
 def setup_routes(app: FastAPI):
     """Setup routes lazily para evitar carga de RAG al inicio."""
     from .api.routes import router as api_router
+
     app.include_router(api_router)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("🚀 Iniciando SQL API Server...")
-    print("📊 Base de datos: /home/germanl/Code/sqlitequery-project/database/database.sqlite")
-    print("📚 Tablas disponibles: ventas, detalle_venta, products, categorias, inventories")
+    print(
+        "📊 Base de datos: /home/germanl/Code/sqlitequery-project/database/database.sqlite"
+    )
+    print(
+        "📚 Tablas disponibles: ventas, detalle_venta, products, categorias, inventories"
+    )
     print("⚡ RAG se carga bajo demanda (lazy load)")
-    
+
     # Setup routes lazily
     setup_routes(app)
-    
+
     yield
     print("🛑 Servidor detenido")
 
@@ -38,7 +43,7 @@ app = FastAPI(
     title="SQL Query Assistant API",
     description="API REST para generación y validación de consultas SQL usando LLM + RAG",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -56,7 +61,7 @@ async def root():
         "message": "SQL Query Assistant API",
         "docs": "/docs",
         "redoc": "/redoc",
-        "version": "1.0.0"
+        "version": "1.0.0",
     }
 
 

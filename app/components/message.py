@@ -1,10 +1,11 @@
 """Componentes de renderizado de mensajes."""
+
 import streamlit as st
 
 
 def render_message(msg: dict) -> None:
     """Renderiza un mensaje del chat con SQL, DataFrame y RAG.
-    
+
     Args:
         msg: Diccionario con keys: role, content, sql, df, rag_examples, error, etc.
     """
@@ -23,13 +24,9 @@ def render_message(msg: dict) -> None:
 
     if msg.get("df") is not None and not msg["df"].empty:
         st.subheader("📊 Resultados")
-        st.dataframe(
-            msg["df"], 
-            use_container_width=True, 
-            hide_index=False
-        )
+        st.dataframe(msg["df"], use_container_width=True, hide_index=False)
         st.caption(f"✅ {msg.get('row_count', 0)} fila(s) devuelta(s)")
-        
+
         if msg.get("cached"):
             st.caption("⚡ *Del cache*")
 
@@ -45,8 +42,8 @@ def render_rag_examples(examples: list) -> None:
     with st.expander(f"📚 **Contexto RAG** ({len(examples)} ejemplos)"):
         for i, ex in enumerate(examples, 1):
             st.markdown(f"**{i}. Pregunta:** {ex.get('question', 'N/A')}")
-            st.code(ex.get('sql', ''), language="sql")
-            if ex.get('reasoning'):
+            st.code(ex.get("sql", ""), language="sql")
+            if ex.get("reasoning"):
                 st.markdown(f"   *{ex.get('reasoning')}*")
             st.divider()
 
@@ -62,5 +59,5 @@ def _render_copy_button(text: str, key: str) -> None:
             📋 Copiar
         </button>
         """,
-        height=40
+        height=40,
     )

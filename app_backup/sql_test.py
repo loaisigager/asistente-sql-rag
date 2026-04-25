@@ -13,7 +13,6 @@ import sqlparse
 from datetime import datetime
 from tabulate import tabulate
 import time
-import math
 import subprocess
 import sys
 import argparse
@@ -74,7 +73,6 @@ except ImportError:
 # CONFIGURACIÓN
 # ============================================================
 
-import os
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(PROJECT_ROOT, "database", "database.sqlite")
@@ -197,7 +195,7 @@ class SQLRAGManager:
         self.examples = [kb for kb in self.knowledge_base if kb.get("type") == "example"]
         self.rules = [kb for kb in self.knowledge_base if kb.get("type") == "rule"]
         
-        print(f"📚 Base de conocimiento cargada:")
+        print("📚 Base de conocimiento cargada:")
         print(f"   - {len(self.examples)} ejemplos")
         print(f"   - {len(self.rules)} reglas")
         
@@ -919,7 +917,7 @@ def load_sql_cache():
         try:
             with open(SQL_CACHE_PATH, "r") as f:
                 return json.load(f)
-        except:
+        except Exception:
             pass
     return {}
 
@@ -1350,7 +1348,7 @@ def validate_sql_for_question(question, sql):
     
     # Detectar tipo de pregunta - orden importante
     pide_dinero = any(p in q for p in ['dinero', 'pesos', 'dolares', 'costo', 'ganancia', 'facturado', 'ingreso', 'facturación'])
-    pide_precio = any(p in q for p in ['precio', 'total']) and not 'cantidad' in q
+    pide_precio = any(p in q for p in ['precio', 'total']) and 'cantidad' not in q
     pide_libras = any(p in q for p in ['libra', 'libras']) and not pide_dinero
     
     # Verificar SQL
@@ -1900,7 +1898,7 @@ def main():
         elif RAG.index is None:
             print("⚠️ Índice FAISS no creado - solo coincidencias exactas")
         else:
-            print(f"✅ Motor RAG listo con embeddings")
+            print("✅ Motor RAG listo con embeddings")
     else:
         print("\n⚠️ RAG deshabilitado")
     

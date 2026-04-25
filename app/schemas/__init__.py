@@ -7,7 +7,7 @@ from .validation import (
     SQLExecuteResponse,
     TableInfo,
     TablesListResponse,
-    ErrorResponse
+    ErrorResponse,
 )
 
 __all__ = [
@@ -19,5 +19,5 @@ __all__ = [
     "SQLExecuteResponse",
     "TableInfo",
     "TablesListResponse",
-    "ErrorResponse"
+    "ErrorResponse",
 ]

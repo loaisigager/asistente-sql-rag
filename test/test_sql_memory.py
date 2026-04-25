@@ -11,10 +11,9 @@ _app_path = os.path.join(os.path.dirname(__file__), '..', 'app')
 if _app_path not in sys.path:
     sys.path.insert(0, _app_path)
 
-from sql_test import process_question_structured, DB_PATH
-
 def test_sql_memory():
     """Prueba el flujo de conversación con memoria."""
+    from sql_test import DB_PATH, process_question_structured
     
     print("=" * 70)
     print("TEST: Memoria conversacional en modo SQL")

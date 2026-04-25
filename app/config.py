@@ -1,10 +1,10 @@
 """Configuración centralizada de la aplicación."""
+
 import os
+from typing import Any
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(PROJECT_ROOT, "database", "database.sqlite")
-
-from typing import Any
 
 PAGE_CONFIG: dict[str, Any] = {
     "page_title": "Asistente SQL",
@@ -18,40 +18,40 @@ MODEL_PROFILES = {
     "fast": {
         "model_name": "deepseek-coder-1.7b-instruct",
         "modelfile": "modelfiles/deepseek-coder-1.7b.Modelfile",
-        "is_cloud": False
+        "is_cloud": False,
     },
     "stable": {
         "model_name": "deepseek-coder-1.3b-instruct",
         "modelfile": "modelfiles/deepseek-coder-1.3b.Modelfile",
-        "is_cloud": False
+        "is_cloud": False,
     },
     "qwen": {
         "model_name": "qwen-1.7b",
         "modelfile": "modelfiles/qwen-1.7b.Modelfile",
-        "is_cloud": False
+        "is_cloud": False,
     },
     "groq": {
         "model_name": "openai/gpt-oss-120b",
         "modelfile": None,
         "is_cloud": True,
         "is_groq": True,
-        "description": "Groq Cloud - GPT-OSS 120B"
+        "description": "Groq Cloud - GPT-OSS 120B",
     },
     "cloud-qwen": {
         "model_name": "qwen3-coder-next:cloud",
         "modelfile": None,
         "is_cloud": True,
-        "description": "Qwen3 Coder Next Cloud (80B MoE, 3B activos)"
+        "description": "Qwen3 Coder Next Cloud (80B MoE, 3B activos)",
     },
     "cloud-deepseek": {
         "model_name": "deepseek-v3.1:671b-cloud",
         "modelfile": None,
         "is_cloud": True,
-        "description": "DeepSeek V3.1 Cloud (671B)"
-    }
+        "description": "DeepSeek V3.1 Cloud (671B)",
+    },
 }
 
-DEFAULTS = {
+DEFAULTS: dict[str, Any] = {
     "chat_mode": "SQL",
     "messages": [],
     "sql_conversation_history": [],

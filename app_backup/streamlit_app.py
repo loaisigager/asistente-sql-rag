@@ -1,27 +1,20 @@
-import streamlit as st
-import sqlite3
-import pandas as pd
-import sys
 import os
-import time
-import getpass
+import sqlite3
+
+import streamlit as st
 from dotenv import load_dotenv
+import sql_test as sql_module
+from sql_test import (
+    DB_PATH,
+    MODEL_PROFILES,
+    USE_RAG,
+    load_groq_api_key,
+    process_question_structured,
+    save_groq_api_key,
+)
 
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(project_root, ".env"))
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-from sql_test import (
-    process_question_structured,
-    DB_PATH,
-    USE_RAG,
-    MODEL_PROFILES,
-    GROQ_CONFIG_PATH,
-    load_groq_api_key,
-    save_groq_api_key,
-)
-import sql_test as sql_module
 
 try:
     from chat_langchain import LangChainChat
@@ -477,7 +470,7 @@ if prompt := st.chat_input("Escribe tu pregunta..." if st.session_state.chat_mod
             else:
                 with st.spinner("💬 Pensando..."):
                     try:
-                        print(f"🔹 Chat Libre: Enviando consulta a LangChain...")
+                        print("🔹 Chat Libre: Enviando consulta a LangChain...")
                         print(f"🔹 LangChain chat object type: {type(st.session_state.langchain_chat)}")
                         response = st.session_state.langchain_chat.chat(prompt)
                         print(f"✅ Chat Libre: Respuesta recibida ({len(response)} caracteres)")

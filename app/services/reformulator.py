@@ -1,23 +1,21 @@
 """Servicio de reformulación de preguntas con contexto."""
+
 import sys
 import os
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from chat_langchain import LangChainChat
 from langchain_core.messages import HumanMessage, SystemMessage
 
 
-def reformulate_with_context(
-    question: str, 
-    history: list, 
-    model: str
-) -> str:
+def reformulate_with_context(question: str, history: list, model: str) -> str:
     """Reformula una pregunta usando el historial de conversación.
-    
+
     Args:
         question: Pregunta actual del usuario
         history: Historial de conversación (lista de dicts con 'role' y 'content')
         model: Nombre del modelo a usar
-    
+
     Returns:
         Pregunta reformulada o original si no hay contexto
     """
@@ -31,7 +29,7 @@ def reformulate_with_context(
             f"{'Usuario' if m['role'] == 'user' else 'Asistente'}: {m['content']}"
             for m in history[-6:]
         )
-        
+
         print(f"🔹 Reformulación: Historial ({len(history)} mensajes):")
         for m in history[-3:]:
             print(f"   - {m['role']}: {m['content'][:80]}...")
@@ -52,21 +50,25 @@ Ejemplos:
 Solo devuelve la pregunta reformulada, sin explicaciones."""
 
         print(f"🔹 Reformulación: Usando modelo {model}")
-        
-        temp_chat = LangChainChat(model=model, memory_k=2)
-        response = temp_chat.llm.invoke([
-            SystemMessage(content="Eres un asistente que reformula preguntas SQL con contexto. Devuelve SOLO la pregunta reformulada."),
-            HumanMessage(content=prompt),
-        ])
 
-        result = response.content if hasattr(response, 'content') else response
+        temp_chat = LangChainChat(model=model, memory_k=2)
+        response = temp_chat.llm.invoke(
+            [
+                SystemMessage(
+                    content="Eres un asistente que reformula preguntas SQL con contexto. Devuelve SOLO la pregunta reformulada."
+                ),
+                HumanMessage(content=prompt),
+            ]
+        )
+
+        result = response.content if hasattr(response, "content") else response
         result_str = str(result).strip()
 
         if result_str and result_str != question.strip():
             print(f"🔹 Reformulación: '{question}' → '{result_str}'")
             return result_str
         else:
-            print(f"🔹 Reformulación: Sin cambios, retornando original")
+            print("🔹 Reformulación: Sin cambios, retornando original")
             return question
 
     except Exception as e:

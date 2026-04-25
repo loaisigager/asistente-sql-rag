@@ -9,33 +9,30 @@ reales de la base de datos.
 DOMAIN_MAP = {
     # --- Conceptos Principales ---
     "producto": {
-        "table": "products", 
+        "table": "products",
         "tables": ["products", "detalle_venta"],
-        "description": "Catálogo de productos (ej. nombre, descripción, precio)."
+        "description": "Catálogo de productos (ej. nombre, descripción, precio).",
     },
     "inventario": {
         "table": "inventories",
         "tables": ["inventories", "products"],
-        "description": "Registro de compras, costos y existencias de productos."
+        "description": "Registro de compras, costos y existencias de productos.",
     },
     "venta": {
         "table": "ventas",
         "tables": ["ventas", "detalle_venta", "products"],
-        "description": "Cabecera de las transacciones de venta (ej. fecha, total)."
+        "description": "Cabecera de las transacciones de venta (ej. fecha, total).",
     },
     "categoria": {
         "table": "categorias",
         "tables": ["categorias", "products"],
-        "description": "Clasificación de los productos (ej. carnes, lácteos)."
+        "description": "Clasificación de los productos (ej. carnes, lácteos).",
     },
-    
     # --- Sinónimos y Palabras Clave Derivadas ---
-
     # Para 'products'
     "productos": {"table": "products", "tables": ["products", "detalle_venta"]},
     "articulo": {"table": "products", "tables": ["products", "detalle_venta"]},
     "artículos": {"table": "products", "tables": ["products", "detalle_venta"]},
-
     # Para 'inventories' (compras/proveedores)
     "inventarios": {"table": "inventories"},
     "existencia": {"table": "inventories"},
@@ -52,7 +49,6 @@ DOMAIN_MAP = {
     "factura": {"table": "inventories"},
     "costo": {"table": "inventories"},
     "costos": {"table": "inventories"},
-
     # Para 'ventas' y 'detalle_venta'
     "ventas": {"table": "ventas", "tables": ["ventas", "detalle_venta"]},
     "vendido": {"table": "ventas", "tables": ["ventas", "detalle_venta", "products"]},
@@ -65,24 +61,29 @@ DOMAIN_MAP = {
     "ganancia": {"table": "ventas"},
     "ganancias": {"table": "ventas"},
     "total": {"table": "ventas"},
-    
     # Productos más/menos vendidos
     "mas vendido": {"table": "detalle_venta", "tables": ["detalle_venta", "products"]},
     "mas vendidos": {"table": "detalle_venta", "tables": ["detalle_venta", "products"]},
     "mas vendio": {"table": "detalle_venta", "tables": ["detalle_venta", "products"]},
-    "mejor vendido": {"table": "detalle_venta", "tables": ["detalle_venta", "products"]},
-    "mejores vendidos": {"table": "detalle_venta", "tables": ["detalle_venta", "products"]},
+    "mejor vendido": {
+        "table": "detalle_venta",
+        "tables": ["detalle_venta", "products"],
+    },
+    "mejores vendidos": {
+        "table": "detalle_venta",
+        "tables": ["detalle_venta", "products"],
+    },
     "top ventas": {"table": "detalle_venta", "tables": ["detalle_venta", "products"]},
-    "top productos": {"table": "detalle_venta", "tables": ["detalle_venta", "products"]},
+    "top productos": {
+        "table": "detalle_venta",
+        "tables": ["detalle_venta", "products"],
+    },
     "ranking": {"table": "detalle_venta", "tables": ["detalle_venta", "products"]},
-    
     # Para 'categorias'
     "categorías": {"table": "categorias"},
-    "categoria": {"table": "categorias"},
     "categorias": {"table": "categorias"},
     "tipo de producto": {"table": "categorias"},
     "clasificacion": {"table": "categorias"},
-    
     # Conceptos de agrupación temporal
     "mensual": {"table": "ventas"},
     "mensuales": {"table": "ventas"},

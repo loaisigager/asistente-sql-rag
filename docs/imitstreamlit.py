@@ -1,6 +1,5 @@
 import streamlit as st
 import requests
-import json
 
 # === Configuración de página ===
 st.set_page_config(
