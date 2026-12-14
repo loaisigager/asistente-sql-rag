@@ -45,7 +45,7 @@ Si la pregunta hace referencia a algo anterior (como "ahora", "ese", "el anterio
 Ejemplos:
 - Historial: "Ventas de pollo" → Pregunta: "ahora de res" → Reformulada: "Ventas de res"
 - Historial: "Productos más vendidos" → Pregunta: "¿y en febrero?" → Reformulada: "Productos más vendidos en febrero"
-- Historial: "Proveedor sukarne" → Pregunta: "y a carnic" → Reformulada: "Compras al proveedor carnic"
+- Historial: "Proveedor carnes del norte" → Pregunta: "y a avicola la granja" → Reformulada: "Compras al proveedor avicola la granja"
 
 Solo devuelve la pregunta reformulada, sin explicaciones."""
 

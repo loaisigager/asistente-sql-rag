@@ -170,9 +170,9 @@ class SQLGeneratorService:
                     "timestamp": datetime.now().isoformat(),
                 }
 
-            conn = sqlite3.connect(
-                "/home/germanl/Code/sqlitequery-project/database/database.sqlite"
-            )
+            from ..config import DB_PATH
+
+            conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
             cursor = conn.cursor()
 
             # Cargar catálogos para extracción de parámetros

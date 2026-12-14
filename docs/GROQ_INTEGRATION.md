@@ -223,7 +223,7 @@ $ python app/sql_test.py --groq
 🚀 Modo GROQ activado: groq/compound-mini
 ✅ API key cargada desde configuración
 
-📊 Base de datos: /home/germanl/database/database.sqlite
+📊 Base de datos: database/database.sqlite
 📐 Modo prompt: groq
 
 👤 Tú: ¿Cuántas ventas hay en total?

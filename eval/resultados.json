@@ -1,0 +1,812 @@
+[
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "¿Cuántas ventas hay en total?",
+  "correcta": true,
+  "sql": "SELECT COUNT(*) AS total_ventas FROM ventas;",
+  "error": null,
+  "segundos": 2.23
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "¿Cuánto dinero se vendió en 2025?",
+  "correcta": false,
+  "sql": "SELECT SUM(dv.cantidad) AS total_cantidad\nFROM detalle_venta dv\nJOIN ventas v ON dv.venta_id = v.id\nWHERE strftime('%Y', v.fecha) = '2025';",
+  "error": null,
+  "segundos": 3.38
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "Top 5 productos más vendidos por cantidad en 2025",
+  "correcta": true,
+  "sql": "SELECT p.nombre,\n       SUM(dv.cantidad) AS total_cantidad\nFROM products p\nJOIN detalle_venta dv ON p.producto_id = dv.producto_id\nJOIN ventas v ON dv.venta_id = v.id\nWHERE v.fecha BETWEEN '2025-01-01' AND '2025-12-31'\nGROUP BY p.producto_id, p.nombre\nORDER BY total_cantidad DESC\nLIMIT 5;",
+  "error": null,
+  "segundos": 2.05
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "Ventas totales en dinero por categoría en 2025",
+  "correcta": true,
+  "sql": "SELECT c.nombre,\n       SUM(dv.cantidad * dv.precio_unitario) AS total_ventas\nFROM detalle_venta dv\nJOIN ventas v ON dv.venta_id = v.id\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nWHERE strftime('%Y', v.fecha) = '2025'\nGROUP BY c.id\nORDER BY total_ventas DESC;",
+  "error": null,
+  "segundos": 2.92
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "¿Cuántas libras de pechuga de pollo se vendieron en marzo de 2025?",
+  "correcta": true,
+  "sql": "SELECT SUM(dv.cantidad) \nFROM detalle_venta dv\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN ventas v ON dv.venta_id = v.id\nWHERE p.nombre = 'pechuga de pollo' COLLATE NOCASE\n  AND v.fecha BETWEEN '2025-03-01' AND '2025-03-31';",
+  "error": null,
+  "segundos": 2.1
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "¿Cuánto le he comprado al proveedor carnes del norte en 2025?",
+  "correcta": true,
+  "sql": "SELECT i.proveedores, SUM(i.costo_compra) AS total_comprado, COUNT(*) AS num_facturas\nFROM inventories i\nWHERE i.proveedores LIKE '%carnes del norte%' COLLATE NOCASE\n  AND i.fecha_compra BETWEEN '2025-01-01' AND '2025-12-31'\nGROUP BY i.proveedores;",
+  "error": null,
+  "segundos": 2.23
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "¿Qué productos le compramos a avicola la granja?",
+  "correcta": false,
+  "sql": "SELECT p.nombre,\n       i.cantidad_unidades,\n       i.cantidad_paquetes,\n       i.cantidad_libras,\n       i.costo_compra,\n       i.fecha_compra,\n       i.proveedores\nFROM inventories i\nJOIN products p ON p.producto_id = i.producto_id\nWHERE i.proveedores = 'avicola la granja';",
+  "error": null,
+  "segundos": 2.67
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "¿Cuántos clientes distintos compraron en 2025?",
+  "correcta": false,
+  "sql": "SELECT COUNT(*) AS total_ventas_2025\nFROM ventas\nWHERE strftime('%Y', fecha) = '2025';",
+  "error": null,
+  "segundos": 1.64
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "¿Qué cliente compró más dinero en 2025 y cuánto?",
+  "correcta": false,
+  "sql": "SELECT v.id AS venta_id,\n       SUM(dv.cantidad * dv.precio_unitario) AS total_gastado\nFROM ventas v\nJOIN detalle_venta dv ON v.id = dv.venta_id\nWHERE v.fecha BETWEEN '2025-01-01' AND '2025-12-31'\nGROUP BY v.id\nORDER BY total_gastado DESC\nLIMIT 1;",
+  "error": null,
+  "segundos": 6.25
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "¿Cuánto dinero se vendió cada mes de 2025?",
+  "correcta": true,
+  "sql": "SELECT strftime('%Y-%m', fecha) AS mes, SUM(total) AS total_ventas\nFROM ventas\nWHERE fecha BETWEEN '2025-01-01' AND '2025-12-31'\nGROUP BY mes\nORDER BY mes;",
+  "error": null,
+  "segundos": 17.0
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "¿Cuántas ventas a crédito hubo en 2025?",
+  "correcta": false,
+  "sql": "SELECT COUNT(*) AS total_ventas_credito\nFROM ventas\nWHERE payment_method = 'crédito'\n  AND fecha BETWEEN '2025-01-01' AND '2025-12-31';",
+  "error": null,
+  "segundos": 7.73
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "¿Cuál fue el valor promedio de una venta en 2025?",
+  "correcta": true,
+  "sql": "SELECT AVG(total) AS valor_promedio\nFROM ventas\nWHERE fecha BETWEEN '2025-01-01' AND '2025-12-31';",
+  "error": null,
+  "segundos": 7.64
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "¿Cuál es la existencia actual de lomo de res?",
+  "correcta": false,
+  "sql": "SELECT i.existencia\nFROM products p\nJOIN categorias c ON p.categoria_id = c.id\nJOIN inventories i ON p.producto_id = i.producto_id\nWHERE p.nombre = 'lomo de res' COLLATE NOCASE;",
+  "error": null,
+  "segundos": 9.44
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "¿Qué día de 2025 se vendió más dinero y cuánto?",
+  "correcta": true,
+  "sql": "SELECT \n    strftime('%Y-%m-%d', v.fecha) AS dia, \n    SUM(v.total) AS total_vendido\nFROM ventas v\nWHERE v.fecha BETWEEN '2025-01-01' AND '2025-12-31'\nGROUP BY dia\nORDER BY total_vendido DESC\nLIMIT 1;",
+  "error": null,
+  "segundos": 15.32
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": true,
+  "pregunta": "¿Cuántos productos hay en la categoría cerdo?",
+  "correcta": true,
+  "sql": "SELECT COUNT(*) \nFROM products p \nJOIN categorias c ON p.categoria_id = c.id \nWHERE c.nombre = 'cerdo';",
+  "error": null,
+  "segundos": 7.82
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "¿Cuántas ventas hay en total?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.22
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "¿Cuánto dinero se vendió en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.22
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "Top 5 productos más vendidos por cantidad en 2025",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.72
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "Ventas totales en dinero por categoría en 2025",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.98
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "¿Cuántas libras de pechuga de pollo se vendieron en marzo de 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.95
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "¿Cuánto le he comprado al proveedor carnes del norte en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.21
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "¿Qué productos le compramos a avicola la granja?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.24
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "¿Cuántos clientes distintos compraron en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.24
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "¿Qué cliente compró más dinero en 2025 y cuánto?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.18
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "¿Cuánto dinero se vendió cada mes de 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.71
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "¿Cuántas ventas a crédito hubo en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.71
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "¿Cuál fue el valor promedio de una venta en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.84
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "¿Cuál es la existencia actual de lomo de res?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.03
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "¿Qué día de 2025 se vendió más dinero y cuánto?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.8
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": true,
+  "pregunta": "¿Cuántos productos hay en la categoría cerdo?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.77
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "¿Cuántas ventas hay en total?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.58
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "¿Cuánto dinero se vendió en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.96
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "Top 5 productos más vendidos por cantidad en 2025",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 0.73
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "Ventas totales en dinero por categoría en 2025",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.82
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "¿Cuántas libras de pechuga de pollo se vendieron en marzo de 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.24
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "¿Cuánto le he comprado al proveedor carnes del norte en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 0.53
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "¿Qué productos le compramos a avicola la granja?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.64
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "¿Cuántos clientes distintos compraron en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 0.91
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "¿Qué cliente compró más dinero en 2025 y cuánto?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.14
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "¿Cuánto dinero se vendió cada mes de 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 0.8
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "¿Cuántas ventas a crédito hubo en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.15
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "¿Cuál fue el valor promedio de una venta en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 0.71
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "¿Cuál es la existencia actual de lomo de res?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 0.71
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "¿Qué día de 2025 se vendió más dinero y cuánto?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 0.76
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": true,
+  "pregunta": "¿Cuántos productos hay en la categoría cerdo?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.74
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "¿Cuántas ventas hay en total?",
+  "correcta": true,
+  "sql": "SELECT COUNT(*) AS total_ventas\nFROM ventas;",
+  "error": null,
+  "segundos": 1.69
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "¿Cuánto dinero se vendió en 2025?",
+  "correcta": false,
+  "sql": "SELECT SUM(dv.cantidad) AS total_cantidad\nFROM ventas v\nJOIN detalle_venta dv ON v.id = dv.venta_id\nJOIN products p ON p.producto_id = dv.producto_id\nWHERE v.fecha BETWEEN '2025-01-01' AND '2025-12-31';",
+  "error": null,
+  "segundos": 2.97
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "Top 5 productos más vendidos por cantidad en 2025",
+  "correcta": true,
+  "sql": "SELECT p.nombre AS producto,\n       SUM(d.cantidad) AS total_cantidad\nFROM ventas v\nJOIN detalle_venta d ON v.id = d.venta_id\nJOIN products p ON p.producto_id = d.producto_id\nWHERE v.fecha BETWEEN '2025-01-01' AND '2025-12-31'\nGROUP BY p.producto_id, p.nombre\nORDER BY total_cantidad DESC\nLIMIT 5;",
+  "error": null,
+  "segundos": 2.3
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "Ventas totales en dinero por categoría en 2025",
+  "correcta": true,
+  "sql": "SELECT \n    c.nombre AS categoria,\n    SUM(dv.cantidad * dv.precio_unitario) AS total_ventas\nFROM ventas v\nJOIN detalle_venta dv ON dv.venta_id = v.id\nJOIN products p ON p.producto_id = dv.producto_id\nJOIN categorias c ON c.id = p.categoria_id\nWHERE v.fecha BETWEEN '2025-01-01' AND '2025-12-31'\nGROUP BY c.nombre\nORDER BY total_ventas DESC;",
+  "error": null,
+  "segundos": 2.51
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "¿Cuántas libras de pechuga de pollo se vendieron en marzo de 2025?",
+  "correcta": true,
+  "sql": "SELECT SUM(dv.cantidad) AS total_libras\nFROM detalle_venta dv\nJOIN ventas v ON v.id = dv.venta_id\nJOIN products p ON p.producto_id = dv.producto_id\nJOIN categorias c ON c.id = p.categoria_id\nWHERE v.fecha BETWEEN '2025-03-01' AND '2025-03-31'\n  AND p.nombre = 'pechuga de pollo'\n  AND c.nombre = 'pollo';",
+  "error": null,
+  "segundos": 2.44
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "¿Cuánto le he comprado al proveedor carnes del norte en 2025?",
+  "correcta": true,
+  "sql": "SELECT SUM(costo_compra) AS total_compras\nFROM inventories\nWHERE proveedores = 'carnes del norte'\n  AND fecha_compra BETWEEN '2025-01-01' AND '2025-12-31';",
+  "error": null,
+  "segundos": 1.91
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "¿Qué productos le compramos a avicola la granja?",
+  "correcta": false,
+  "sql": "SELECT p.producto_id,\n       p.nombre,\n       p.descripcion,\n       i.cantidad_unidades,\n       i.costo_compra,\n       i.fecha_compra\nFROM inventories i\nJOIN products p ON i.producto_id = p.producto_id\nWHERE i.proveedores = 'avicola la granja';",
+  "error": null,
+  "segundos": 2.92
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "¿Cuántos clientes distintos compraron en 2025?",
+  "correcta": false,
+  "sql": "SELECT COUNT(*) AS total_ventas_2025\nFROM ventas\nWHERE fecha BETWEEN '2025-01-01' AND '2025-12-31';",
+  "error": null,
+  "segundos": 1.72
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "¿Qué cliente compró más dinero en 2025 y cuánto?",
+  "correcta": false,
+  "sql": "SELECT v.id AS venta_id, v.total\nFROM ventas v\nWHERE v.fecha BETWEEN '2025-01-01' AND '2025-12-31'\nORDER BY v.total DESC\nLIMIT 1;",
+  "error": null,
+  "segundos": 10.66
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "¿Cuánto dinero se vendió cada mes de 2025?",
+  "correcta": false,
+  "sql": "SELECT \n    strftime('%Y-%m', v.fecha) AS mes,\n    SUM(d.cantidad) AS total_cantidad\nFROM ventas v\nJOIN detalle_venta d ON v.id = d.venta_id\nJOIN products p ON d.producto_id = p.producto_id\nWHERE v.fecha BETWEEN '2025-01-01' AND '2025-12-31'\nGROUP BY mes\nORDER BY mes;",
+  "error": null,
+  "segundos": 11.49
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "¿Cuántas ventas a crédito hubo en 2025?",
+  "correcta": false,
+  "sql": "SELECT COUNT(*) AS total_ventas_credito\nFROM ventas\nWHERE payment_method = 'crédito'\n  AND fecha BETWEEN '2025-01-01' AND '2025-12-31';",
+  "error": null,
+  "segundos": 1.46
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "¿Cuál fue el valor promedio de una venta en 2025?",
+  "correcta": true,
+  "sql": "SELECT AVG(total) AS promedio_venta\nFROM ventas\nWHERE fecha BETWEEN '2025-01-01' AND '2025-12-31';",
+  "error": null,
+  "segundos": 7.72
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "¿Cuál es la existencia actual de lomo de res?",
+  "correcta": false,
+  "sql": "SELECT i.existencia\nFROM inventories i\nJOIN products p ON i.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nWHERE p.nombre = 'lomo de res'\n  AND c.nombre = 'res';",
+  "error": null,
+  "segundos": 8.89
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "¿Qué día de 2025 se vendió más dinero y cuánto?",
+  "correcta": false,
+  "sql": "SELECT v.fecha AS dia, SUM(dv.cantidad) AS total_cantidad\nFROM ventas v\nJOIN detalle_venta dv ON v.id = dv.venta_id\nWHERE v.fecha BETWEEN '2025-01-01' AND '2025-12-31'\nGROUP BY v.fecha\nORDER BY total_cantidad DESC\nLIMIT 1;",
+  "error": null,
+  "segundos": 12.85
+ },
+ {
+  "modelo": "openai/gpt-oss-120b",
+  "rag": false,
+  "pregunta": "¿Cuántos productos hay en la categoría cerdo?",
+  "correcta": true,
+  "sql": "SELECT COUNT(*) AS total_productos\nFROM products\nJOIN categorias ON products.categoria_id = categorias.id\nWHERE categorias.nombre = 'cerdo';",
+  "error": null,
+  "segundos": 9.39
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "¿Cuántas ventas hay en total?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.58
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "¿Cuánto dinero se vendió en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.45
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "Top 5 productos más vendidos por cantidad en 2025",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.31
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "Ventas totales en dinero por categoría en 2025",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.86
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "¿Cuántas libras de pechuga de pollo se vendieron en marzo de 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.54
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "¿Cuánto le he comprado al proveedor carnes del norte en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.78
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "¿Qué productos le compramos a avicola la granja?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.49
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "¿Cuántos clientes distintos compraron en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.12
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "¿Qué cliente compró más dinero en 2025 y cuánto?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.28
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "¿Cuánto dinero se vendió cada mes de 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.27
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "¿Cuántas ventas a crédito hubo en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.42
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "¿Cuál fue el valor promedio de una venta en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 0.91
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "¿Cuál es la existencia actual de lomo de res?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.13
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "¿Qué día de 2025 se vendió más dinero y cuánto?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.09
+ },
+ {
+  "modelo": "openai/gpt-oss-20b",
+  "rag": false,
+  "pregunta": "¿Cuántos productos hay en la categoría cerdo?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.8
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "¿Cuántas ventas hay en total?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.02
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "¿Cuánto dinero se vendió en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.72
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "Top 5 productos más vendidos por cantidad en 2025",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.35
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "Ventas totales en dinero por categoría en 2025",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.21
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "¿Cuántas libras de pechuga de pollo se vendieron en marzo de 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.08
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "¿Cuánto le he comprado al proveedor carnes del norte en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.32
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "¿Qué productos le compramos a avicola la granja?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.89
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "¿Cuántos clientes distintos compraron en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 0.94
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "¿Qué cliente compró más dinero en 2025 y cuánto?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.08
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "¿Cuánto dinero se vendió cada mes de 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.57
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "¿Cuántas ventas a crédito hubo en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.04
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "¿Cuál fue el valor promedio de una venta en 2025?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 2.2
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "¿Cuál es la existencia actual de lomo de res?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 0.58
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "¿Qué día de 2025 se vendió más dinero y cuánto?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.9
+ },
+ {
+  "modelo": "qwen/qwen3.8-27b",
+  "rag": false,
+  "pregunta": "¿Cuántos productos hay en la categoría cerdo?",
+  "correcta": null,
+  "sql": null,
+  "error": "El modelo no generó respuesta",
+  "segundos": 1.93
+ }
+]

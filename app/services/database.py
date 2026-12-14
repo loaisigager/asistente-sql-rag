@@ -3,7 +3,7 @@
 from contextlib import contextmanager
 import sqlite3
 
-DB_PATH = "/home/germanl/Code/sqlitequery-project/database/database.sqlite"
+from ..config import DB_PATH
 
 
 @contextmanager
@@ -19,7 +19,7 @@ def get_connection():
             # ... operaciones
         # Conexión se cierra automáticamente
     """
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
     try:
         yield conn
     finally:

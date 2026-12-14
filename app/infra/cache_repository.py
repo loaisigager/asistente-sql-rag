@@ -29,12 +29,14 @@ class SQLCacheRepository:
         with open(self.cache_path, "w") as file:
             json.dump(cache, file, indent=2)
 
-    def normalize_question(self, question: str, month_names: list[str]) -> str:
-        """Normaliza una pregunta para clave de cache."""
-        normalized = question.lower()
-        normalized = re.sub(r"\d{4}-\d{2}-\d{2}", "DATE", normalized)
-        if month_names:
-            month_pattern = r"\b(" + "|".join(month_names) + r")\b"
-            normalized = re.sub(month_pattern, "MES", normalized)
-        normalized = re.sub(r"\d+", "N", normalized)
-        return normalized.strip()
+    def normalize_question(self, question: str, month_names: list[str] | None = None) -> str:
+        """Normaliza una pregunta para usarla como clave de cache.
+
+        Solo quita diferencias de forma (mayúsculas, signos, espacios). Los
+        números y los meses se conservan: el SQL guardado trae la fecha y los
+        límites escritos, así que "ventas de 2024" y "ventas de 2025" no pueden
+        compartir la misma entrada. (`month_names` queda por compatibilidad.)
+        """
+        normalized = question.lower().strip()
+        normalized = re.sub(r"[¿?¡!.,;:]", " ", normalized)
+        return re.sub(r"\s+", " ", normalized).strip()

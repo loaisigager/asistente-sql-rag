@@ -4,7 +4,7 @@ import os
 from typing import Any
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(PROJECT_ROOT, "database", "database.sqlite")
+DB_PATH = os.environ.get("ASISTENTE_SQL_DB") or os.path.join(PROJECT_ROOT, "database", "database.sqlite")
 
 PAGE_CONFIG: dict[str, Any] = {
     "page_title": "Asistente SQL",

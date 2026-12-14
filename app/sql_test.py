@@ -76,7 +76,7 @@ except ImportError:
 # ============================================================
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = "/home/germanl/Code/sqlitequery-project/database/database.sqlite"
+DB_PATH = os.environ.get("ASISTENTE_SQL_DB") or os.path.join(PROJECT_ROOT, "database", "database.sqlite")
 OLLAMA_URL = "http://localhost:11434/api/generate"
 MODEL_NAME = "deepseek-coder-1.7b-instruct"
 
@@ -539,7 +539,7 @@ def main() -> None:
     print(f"\n📊 Base de datos: {DB_PATH}")
     print(f"📐 Modo prompt: {PROMPT_MODE}")
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
     cursor = conn.cursor()
     cursor.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
@@ -557,7 +557,7 @@ def main() -> None:
         "Top 5 productos más vendidos",
         "Ventas totales de enero 2025",
         "Stock de productos de pollo",
-        "Cuánto le he comprado a sukarne",
+        "Cuánto le he comprado a carnes del norte",
         "Ganancia neta por categoria",
     ]:
         print(f"   • {ex}")
