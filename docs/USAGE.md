@@ -5,7 +5,7 @@ Este documento explica los pasos mínimos para preparar Ollama, registrar/config
 ## Requisitos
 - Linux con Ollama instalado y corriendo (por defecto en `http://localhost:11434`).
 - Python 3.12+ y entorno virtual (se recomienda `.venv/`).
-- Modelos locales ubicados (por ejemplo) en `/home/germanl/models/` y Modelfiles en `modelfiles/`.
+- Modelos locales ubicados (por ejemplo) en `./models/` y Modelfiles en `modelfiles/`.
 
 ## Preparar entorno Python
 1. Activar entorno virtual:
@@ -143,7 +143,7 @@ python app/sql_test.py --model "deepseek-coder-1.7b-instruct"
 - RAG requiere dependencias adicionales (`sentence-transformers`, `faiss-cpu`). Si no están instaladas, el script intentará instalarlas.
 
 ## Añadir un nuevo modelo al proyecto
-1. Coloca el binario/archivo del modelo en una ubicación local accesible (p. ej. `/home/germanl/models/`).
+1. Coloca el binario/archivo del modelo en una ubicación local accesible (p. ej. `./models/`).
 2. Crea un Modelfile en `modelfiles/` apuntando con `FROM /ruta/al/modelo.gguf` y los parámetros necesarios (ve los ejemplos en `modelfiles/`).
 3. Actualiza `MODEL_PROFILES` en `app/sql_test.py` si quieres añadir un alias (p. ej. `"mi-perfil": {"model_name": "mi-modelo", "modelfile": "modelfiles/mi-modelfile"}`).
 

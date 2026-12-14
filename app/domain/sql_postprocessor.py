@@ -7,7 +7,23 @@ from typing import Any
 
 import sqlparse
 
-PROHIBITED = ["INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "TRUNCATE"]
+PROHIBITED = [
+    "INSERT",
+    "UPDATE",
+    "DELETE",
+    "DROP",
+    "ALTER",
+    "TRUNCATE",
+    "CREATE",
+    "REPLACE",
+    "ATTACH",
+    "DETACH",
+    "PRAGMA",
+    "VACUUM",
+    "REINDEX",
+]
+_PROHIBITED_RE = re.compile(r"\b(" + "|".join(PROHIBITED) + r")\b", re.IGNORECASE)
+_STRINGS_RE = re.compile(r"'(?:[^']|'')*'")
 
 
 def extract_sql(text: str) -> str | None:
@@ -18,9 +34,22 @@ def extract_sql(text: str) -> str | None:
 
 
 def enforce_safe_sql(sql: str) -> str:
-    """Bloquea sentencias de escritura/modificación."""
-    if any(word.lower() in sql.lower() for word in PROHIBITED):
-        raise ValueError("SQL no permitido")
+    """Deja pasar solo una consulta de lectura (SELECT o WITH).
+
+    Las palabras se buscan enteras y fuera de los textos entre comillas: así
+    `updated_at` o `WHERE nombre = 'delete'` no se bloquean por error, pero
+    `; DROP TABLE` o `ATTACH DATABASE` sí. La conexión de solo lectura es la
+    segunda barrera.
+    """
+    sin_textos = _STRINGS_RE.sub("''", sql)
+    cuerpo = sin_textos.strip().rstrip(";").strip()
+    if not re.match(r"(SELECT|WITH)\b", cuerpo, re.IGNORECASE):
+        raise ValueError("SQL no permitido: solo consultas SELECT o WITH")
+    if ";" in cuerpo:
+        raise ValueError("SQL no permitido: una sola sentencia")
+    encontrada = _PROHIBITED_RE.search(cuerpo)
+    if encontrada:
+        raise ValueError(f"SQL no permitido: {encontrada.group(1).upper()}")
     return sql
 
 

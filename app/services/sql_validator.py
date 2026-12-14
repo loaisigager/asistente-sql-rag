@@ -9,10 +9,14 @@ from sqlalchemy.orm import sessionmaker
 class DatabaseManager:
     def __init__(
         self,
-        db_path: str = "/home/germanl/Code/sqlitequery-project/database/database.sqlite",
+        db_path: str | None = None,
     ):
+        from ..config import DB_PATH
+
+        db_path = db_path or DB_PATH
+        # Conexión de solo lectura: aunque una consulta pasara el filtro, SQLite no deja escribir.
         self.engine = create_engine(
-            f"sqlite:///{db_path}",
+            f"sqlite:///file:{db_path}?mode=ro&uri=true",
             connect_args={"check_same_thread": False},
             echo=False,
         )
@@ -122,7 +126,13 @@ class DatabaseManager:
         return len(errors) == 0, errors, warnings
 
     def execute_sql(self, sql: str) -> tuple:
+        from ..domain.sql_postprocessor import enforce_safe_sql
+
         start_time = time.time()
+        try:
+            enforce_safe_sql(sql)
+        except ValueError:
+            return False, None, None, 0, 0
 
         try:
             with self.SessionLocal() as session:

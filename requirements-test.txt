@@ -1,0 +1,5 @@
+pytest>=8
+sqlparse>=0.4.4
+sqlalchemy>=2.0
+requests>=2.31
+python-dotenv>=1.0

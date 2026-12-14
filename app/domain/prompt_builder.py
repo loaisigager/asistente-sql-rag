@@ -37,7 +37,7 @@ def build_prompt(
 REGLAS OBLIGATORIAS:
 1. NOMBRES DE TABLAS: Copia EXACTAMENTE los nombres del esquema JSON. Ejemplo: inventories (NO inventarios, NO inventario)
 2. NOMBRES DE COLUMNAS: Copia EXACTAMENTE los nombres del esquema JSON. Ejemplo: cantidad_libras, proveedores
-3. VALORES DE TEXTO: Usa EXACTAMENTE los valores de la pregunta. Ejemplo: 'SUKARNE' si dice SUKARNE
+3. VALORES DE TEXTO: Usa EXACTAMENTE los valores de la pregunta. Ejemplo: 'CARNES DEL NORTE' si dice CARNES DEL NORTE
 4. ALIAS: Usa alias descriptivos para columnas calculadas
 
 Esquema de la base de datos:

@@ -66,3 +66,8 @@ htmlcov/
 
 # Node
 node_modules/
+
+# Modelos locales (GGUF) y resultados temporales
+models/
+*.gguf
+!.env.example

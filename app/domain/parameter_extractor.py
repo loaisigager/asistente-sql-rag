@@ -222,21 +222,15 @@ class ParameterExtractor:
         ]
 
         proveedores_known = [
-            "sukarne",
-            "cacique",
-            "pollo",
-            "rico",
+            "carnes del norte",
+            "norte",
+            "avicola",
+            "granja",
+            "embutidos central",
+            "central",
+            "pacifico",
+            "mayorista",
             "carnes",
-            "brasas",
-            "fuego",
-            "maxi",
-            "pali",
-            "pricesmart",
-            "lacolonia",
-            "mercado",
-            "disanicsa",
-            "alavisa",
-            "walmart",
         ]
 
         categorias_known = [
@@ -334,12 +328,12 @@ class ParameterExtractor:
 
             if "proveedor" not in params:
                 known_proveedores = [
-                    "sukarne",
-                    "cacique",
-                    "rico",
+                    "norte",
+                    "granja",
+                    "central",
+                    "pacifico",
+                    "mayorista",
                     "carnes",
-                    "brasas",
-                    "fuego",
                 ]
                 for word in words:
                     if word.lower() in known_proveedores:

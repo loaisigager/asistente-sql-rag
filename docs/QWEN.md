@@ -19,7 +19,7 @@ A Python-based SQL assistant that uses **RAG (Retrieval-Augmented Generation)** 
 
 ## Database Schema
 
-Location: `/home/germanl/database/database.sqlite`
+Location: `database/database.sqlite`
 
 **Core Tables:**
 | Table | Description |
@@ -74,7 +74,7 @@ python sql_test.py --prompt-mode minimal       # Options: full, schema, minimal,
 
 1. Ollama must be running at `http://localhost:11434`
 2. Required models must be downloaded locally
-3. Modelfiles are located in `modelfiles/` and point to local model binaries at `/home/germanl/models/`
+3. Modelfiles are located in `modelfiles/` and point to local model binaries at `./models/`
 
 ```bash
 # Check Ollama status

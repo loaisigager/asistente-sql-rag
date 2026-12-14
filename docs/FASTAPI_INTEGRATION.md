@@ -82,7 +82,7 @@ Este documento describe la integración de FastAPI como backend para el proyecto
                             ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                    BASE DE DATOS                                 │
-│           /home/germanl/Code/sqlitequery-project/               │
+│           asistente-sql-rag/               │
 │                      /database/database.sqlite                   │
 │                                                                  │
 │  Tablas: ventas, detalle_venta, products, categorias,          │
@@ -278,21 +278,21 @@ FASTAPI_URL=http://localhost:8000
 GROQ_API_KEY=tu_api_key_aqui
 
 # Database
-DB_PATH=/home/germanl/Code/sqlitequery-project/database/database.sqlite
+DB_PATH=database/database.sqlite
 ```
 
 ### Iniciar Servicios
 
 **Terminal 1 - FastAPI:**
 ```bash
-cd /home/germanl/Code/sqlitequery-project
+cd asistente-sql-rag
 source .venv/bin/activate
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 **Terminal 2 - Streamlit:**
 ```bash
-cd /home/germanl/Code/sqlitequery-project
+cd asistente-sql-rag
 source .venv/bin/activate
 streamlit run app/streamlit_app.py
 ```

@@ -125,7 +125,7 @@ query = "SELECT * FROM {} WHERE id = {}".format(table, id)
 Declare at module level with UPPER_CASE. Minimize usage:
 
 ```python
-DB_PATH = "/home/germanl/database/database.sqlite"
+DB_PATH = "database/database.sqlite"
 OLLAMA_URL = "http://localhost:11434/api/generate"
 MODEL_NAME = "deepseek-coder-1.7b-instruct"
 JOIN_GRAPH = {"ventas": {"detalle_venta": "ventas.id = detalle_venta.venta_id"}}
@@ -166,7 +166,7 @@ requirements.txt
 
 ## Database
 
-SQLite at `/home/germanl/database/database.sqlite`
+SQLite at `database/database.sqlite`
 
 Tables: `ventas`, `detalle_venta`, `products`, `categorias`, `inventories`
 

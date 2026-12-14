@@ -4,6 +4,8 @@ from contextlib import asynccontextmanager
 import sys
 import os
 
+from .config import DB_PATH
+
 # Agregar directorios al path para que funcionen los imports
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 app_dir = os.path.dirname(os.path.abspath(__file__))
@@ -25,7 +27,7 @@ def setup_routes(app: FastAPI):
 async def lifespan(app: FastAPI):
     print("🚀 Iniciando SQL API Server...")
     print(
-        "📊 Base de datos: /home/germanl/Code/sqlitequery-project/database/database.sqlite"
+        f"📊 Base de datos: {DB_PATH}"
     )
     print(
         "📚 Tablas disponibles: ventas, detalle_venta, products, categorias, inventories"

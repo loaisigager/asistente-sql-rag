@@ -126,21 +126,21 @@
         },
     {
         "type": "example",
-        "question": "Cuánto le he comprado al proveedor sukarne",
-        "reasoning": "Buscar en inventories donde proveedores LIKE '%sukarne%' COLLATE NOCASE, sumar costo_compra.",
-        "sql": "SELECT i.proveedores, SUM(i.costo_compra) AS total_comprado, COUNT(*) AS num_facturas FROM inventories i WHERE i.proveedores LIKE '%sukarne%' COLLATE NOCASE GROUP BY i.proveedores;"
+        "question": "Cuánto le he comprado al proveedor carnes del norte",
+        "reasoning": "Buscar en inventories donde proveedores LIKE '%carnes del norte%' COLLATE NOCASE, sumar costo_compra.",
+        "sql": "SELECT i.proveedores, SUM(i.costo_compra) AS total_comprado, COUNT(*) AS num_facturas FROM inventories i WHERE i.proveedores LIKE '%carnes del norte%' COLLATE NOCASE GROUP BY i.proveedores;"
     },
     {
         "type": "example",
-        "question": "Compras a sukarne en enero 2025",
-        "reasoning": "Filtrar proveedor sukarne y fecha_compra del mes de enero 2025 usando strftime.",
-        "sql": "SELECT i.proveedores, SUM(i.costo_compra) AS total, SUM(i.cantidad_libras) AS libras FROM inventories i WHERE i.proveedores LIKE '%sukarne%' COLLATE NOCASE AND strftime('%Y-%m', i.fecha_compra) = '2025-01' GROUP BY i.proveedores;"
+        "question": "Compras a carnes del norte en enero 2025",
+        "reasoning": "Filtrar proveedor carnes del norte y fecha_compra del mes de enero 2025 usando strftime.",
+        "sql": "SELECT i.proveedores, SUM(i.costo_compra) AS total, SUM(i.cantidad_libras) AS libras FROM inventories i WHERE i.proveedores LIKE '%carnes del norte%' COLLATE NOCASE AND strftime('%Y-%m', i.fecha_compra) = '2025-01' GROUP BY i.proveedores;"
     },
     {
         "type": "example",
-        "question": "Que productos he comprado a sukarne",
-        "reasoning": "Unir products con inventories, filtrar proveedor sukarne.",
-        "sql": "SELECT p.nombre, i.fecha_compra, i.costo_compra, i.cantidad_libras FROM products p JOIN inventories i ON p.producto_id = i.producto_id WHERE i.proveedores LIKE '%sukarne%' COLLATE NOCASE ORDER BY i.fecha_compra DESC;"
+        "question": "Que productos he comprado a carnes del norte",
+        "reasoning": "Unir products con inventories, filtrar proveedor carnes del norte.",
+        "sql": "SELECT p.nombre, i.fecha_compra, i.costo_compra, i.cantidad_libras FROM products p JOIN inventories i ON p.producto_id = i.producto_id WHERE i.proveedores LIKE '%carnes del norte%' COLLATE NOCASE ORDER BY i.fecha_compra DESC;"
     },
     {
         "type": "example",
