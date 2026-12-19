@@ -5,14 +5,19 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
+try:
+    from ..config import DB_PATH
+    from ..domain.sql_postprocessor import enforce_safe_sql
+except ImportError:  # Streamlit importa services como paquete principal
+    from config import DB_PATH
+    from domain.sql_postprocessor import enforce_safe_sql
+
 
 class DatabaseManager:
     def __init__(
         self,
         db_path: str | None = None,
     ):
-        from ..config import DB_PATH
-
         db_path = db_path or DB_PATH
         # Conexión de solo lectura: aunque una consulta pasara el filtro, SQLite no deja escribir.
         self.engine = create_engine(
@@ -126,8 +131,6 @@ class DatabaseManager:
         return len(errors) == 0, errors, warnings
 
     def execute_sql(self, sql: str) -> tuple:
-        from ..domain.sql_postprocessor import enforce_safe_sql
-
         start_time = time.time()
         try:
             enforce_safe_sql(sql)

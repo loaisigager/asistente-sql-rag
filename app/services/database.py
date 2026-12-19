@@ -3,7 +3,10 @@
 from contextlib import contextmanager
 import sqlite3
 
-from ..config import DB_PATH
+try:
+    from ..config import DB_PATH
+except ImportError:  # Streamlit importa services como paquete principal
+    from config import DB_PATH
 
 
 @contextmanager
