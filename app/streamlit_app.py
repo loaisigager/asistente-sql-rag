@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 
 from components.message import render_message
 from config import DEFAULTS, PAGE_CONFIG
+from domain.conversation import build_follow_up_context
 from services.database import get_all_tables, get_connection
 from services.reformulator import reformulate_with_context
 from sql_test import (
@@ -416,29 +417,14 @@ def handle_question(question: str):
 
     # Preparar contexto para SQL generation
     sql_context = None
-    if was_reformed and len(st.session_state.sql_conversation_history) >= 2:
-        # Usar el último par QA como contexto para seguir el hilo conversacional
-        last_user_msg = None
-        last_assistant_msg = None
-
-        # Buscar el último intercambio (user -> assistant)
-        for i in range(len(st.session_state.sql_conversation_history) - 1, -1, -1):
-            msg = st.session_state.sql_conversation_history[i]
-            if msg["role"] == "assistant" and last_user_msg is not None:
-                last_assistant_msg = msg
-                break
-            elif msg["role"] == "user":
-                last_user_msg = msg
-
-        if last_user_msg and last_assistant_msg:
-            sql_context = {
-                "previous_question": last_user_msg["content"],
-                "previous_answer": last_assistant_msg.get("content", ""),
-                "current_question": reformulated_question,
-                "is_follow_up": True,
-            }
+    if was_reformed:
+        # Último turno con respuesta, para seguir el hilo conversacional
+        sql_context = build_follow_up_context(
+            st.session_state.sql_conversation_history, reformulated_question
+        )
+        if sql_context:
             print("🔹 Usando contexto conversacional para SQL generation")
-            print(f"   Pregunta previa: {last_user_msg['content'][:50]}...")
+            print(f"   Pregunta previa: {sql_context['previous_question'][:50]}...")
             print(f"   Pregunta actual: {reformulated_question[:50]}...")
 
     config = {
