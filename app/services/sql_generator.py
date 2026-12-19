@@ -10,6 +10,13 @@ from dotenv import load_dotenv
 
 from .sql_validator import db_manager
 
+try:
+    from ..config import GROQ_MODEL
+    from ..infra.groq_client import load_groq_api_key
+except ImportError:  # Streamlit importa services como paquete principal
+    from config import GROQ_MODEL
+    from infra.groq_client import load_groq_api_key
+
 # Asegurar que el path raíz del proyecto esté disponible
 project_root = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -79,7 +86,7 @@ class SQLGeneratorService:
         except ImportError:
             raise RuntimeError("Groq no está instalado. Ejecuta: pip install groq")
 
-        api_key = os.environ.get("GROQ_API_KEY")
+        api_key = load_groq_api_key()
         if not api_key:
             raise RuntimeError("GROQ_API_KEY no configurada")
 
@@ -118,7 +125,7 @@ class SQLGeneratorService:
         prompt_mode: str = "minimal",
         use_groq: bool = False,
         use_cloud: bool = False,
-        groq_model: str = "openai/gpt-oss-120b",
+        groq_model: str = GROQ_MODEL,
         sql_context: Optional[Dict[str, Any]] = None,
         all_tables: Optional[list] = None,
     ) -> Dict[str, Any]:
@@ -343,7 +350,7 @@ class SQLGeneratorService:
         prompt_mode: str = "minimal",
         use_groq: bool = False,
         use_cloud: bool = False,
-        groq_model: str = "openai/gpt-oss-120b",
+        groq_model: str = GROQ_MODEL,
         sql_context: Optional[Dict[str, Any]] = None,
         validate_before_execute: bool = True,
     ) -> Dict[str, Any]:

@@ -268,9 +268,9 @@ async def query_sql(request: SQLQueryRequest):
 @router.post("/sql/reformulate", response_model=SQLReformulateResponse)
 async def reformulate_question(request: SQLReformulateRequest):
     """Reformula una pregunta usando el historial de conversación."""
-    try:
-        from ..services.reformulator import reformulate_with_context
+    from ..services.reformulator import ReformulationError, reformulate_with_context
 
+    try:
         reformulated = reformulate_with_context(
             question=request.question, history=request.history, model=request.model
         )
@@ -282,7 +282,7 @@ async def reformulate_question(request: SQLReformulateRequest):
             was_reformed=was_reformed,
             model_used=request.model,
         )
-    except Exception as e:
+    except ReformulationError as e:
         raise HTTPException(
-            status_code=500, detail=f"Error reformulando pregunta: {str(e)}"
+            status_code=502, detail=f"Error reformulando pregunta: {str(e)}"
         )

@@ -67,8 +67,7 @@ python sql_test.py --prompt-mode minimal       # Options: full, schema, minimal,
 | `fast` | deepseek-coder-1.7b-instruct | minimal | Fast responses |
 | `stable` | deepseek-coder-1.3b-instruct | full/schema | More detailed |
 | `qwen` | qwen-1.7b | qwen | Qwen-optimized |
-| `cloud-qwen` | qwen3-coder-next:cloud | - | Cloud model (80B MoE) |
-| `cloud-deepseek` | deepseek-v3.1:671b-cloud | - | Cloud model (671B) |
+| `groq` | openai/gpt-oss-120b | groq | Groq Cloud |
 
 ### Ollama Requirements
 

@@ -8,10 +8,10 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from components.message import render_message
-from config import DEFAULTS, PAGE_CONFIG
+from config import DEFAULTS, GROQ_MODEL, PAGE_CONFIG, REFORMULATOR_MODEL
 from domain.conversation import build_follow_up_context
 from services.database import get_all_tables, get_connection
-from services.reformulator import reformulate_with_context
+from services.reformulator import ReformulationError, reformulate_with_context
 from sql_test import (
     MODEL_PROFILES,
     load_groq_api_key,
@@ -60,7 +60,7 @@ def call_fastapi_query(question: str, config: dict) -> dict | None:
             "prompt_mode": config.get("prompt_mode", "minimal"),
             "use_groq": config.get("use_groq", False),
             "use_cloud": config.get("use_cloud", False),
-            "groq_model": config.get("groq_model", "llama-3.3-70b-versatile"),
+            "groq_model": config.get("groq_model", GROQ_MODEL),
             "sql_context": config.get("sql_context"),
             "validate_before_execute": True,
         }
@@ -84,7 +84,7 @@ def call_fastapi_query(question: str, config: dict) -> dict | None:
 
 
 def call_fastapi_reformulate(
-    question: str, history: list, model: str = "qwen3-coder-next:cloud"
+    question: str, history: list, model: str = REFORMULATOR_MODEL
 ) -> str | None:
     """Llama al endpoint /api/sql/reformulate de FastAPI.
 
@@ -95,7 +95,11 @@ def call_fastapi_reformulate(
         return None
 
     try:
-        payload = {"question": question, "history": history, "model": model}
+        payload = {
+            "question": question,
+            "history": [{"role": m["role"], "content": m["content"]} for m in history],
+            "model": model,
+        }
 
         response = requests.post(
             f"{FASTAPI_URL}/api/sql/reformulate", json=payload, timeout=60
@@ -213,9 +217,9 @@ with st.sidebar:
 
         # Model selection for Chat Libre
         chat_models: dict[str, ChatModelConfig] = {
-            "qwen-cloud": {
-                "name": "Ollama Cloud (qwen3-coder-next:cloud) - 80B MoE",
-                "model": "qwen3-coder-next:cloud",
+            "groq": {
+                "name": f"Groq ({GROQ_MODEL})",
+                "model": GROQ_MODEL,
                 "requires_api_key": False,
             },
             "deepseek-local": {
@@ -241,14 +245,12 @@ with st.sidebar:
         }
 
         if "chat_model_key" not in st.session_state:
-            st.session_state.chat_model_key = (
-                "qwen-cloud"  # Default: qwen3-coder-next:cloud
-            )
+            st.session_state.chat_model_key = "groq"
 
         model_keys = list(chat_models.keys())
         current_chat_model_key = cast(str, st.session_state.chat_model_key)
         if current_chat_model_key not in chat_models:
-            current_chat_model_key = "qwen-cloud"
+            current_chat_model_key = "groq"
             st.session_state.chat_model_key = current_chat_model_key
 
         st.session_state.chat_model_key = st.selectbox(
@@ -260,17 +262,19 @@ with st.sidebar:
 
         selected_chat_model = chat_models[cast(str, st.session_state.chat_model_key)]
 
-        if selected_chat_model["requires_api_key"]:
+        if selected_chat_model["model"] == GROQ_MODEL:
+            if setup_groq():
+                st.caption("☁️ Usando Groq")
+            else:
+                st.warning("⚠️ Groq requiere API key.")
+        elif selected_chat_model["requires_api_key"]:
             google_api_key = os.environ.get("GOOGLE_API_KEY")
             if not google_api_key:
                 st.warning("⚠️ GOOGLE_API_KEY no encontrada en .env")
             else:
                 st.caption("✅ GOOGLE_API_KEY cargada")
         else:
-            if ":cloud" in selected_chat_model["model"]:
-                st.caption("☁️ Usando Ollama Cloud (requiere conexión a internet)")
-            else:
-                st.caption("🔌 Usando Ollama Local")
+            st.caption("🔌 Usando Ollama Local")
 
         if not LANGCHAIN_AVAILABLE:
             st.error(
@@ -378,6 +382,7 @@ def handle_question(question: str):
 
     # Detectar si hubo reformulación para decidir el contexto de SQL generation
     was_reformed = False
+    warning = None
     reformulated_question = question
 
     if st.session_state.sql_conversation_history:
@@ -385,7 +390,6 @@ def handle_question(question: str):
         reformulated_via_api = call_fastapi_reformulate(
             question,
             st.session_state.sql_conversation_history,
-            "qwen3-coder-next:cloud",
         )
 
         if reformulated_via_api:
@@ -401,15 +405,18 @@ def handle_question(question: str):
                 reformulated_question = reformulate_with_context(
                     question,
                     st.session_state.sql_conversation_history,
-                    "qwen3-coder-next:cloud",
                 )
                 was_reformed = reformulated_question.strip() != question.strip()
                 if was_reformed:
                     print(
                         f"🔹 Pregunta reformulada: '{question}' → '{reformulated_question}'"
                     )
-            except Exception as e:
+            except ReformulationError as e:
                 print(f"⚠️ Error en reformulación: {e}")
+                warning = (
+                    "No se pudo conectar esta pregunta con la anterior, así que se "
+                    "respondió tal como la escribiste. Escríbela completa o intenta de nuevo."
+                )
                 reformulated_question = question
                 was_reformed = False
     else:
@@ -434,7 +441,7 @@ def handle_question(question: str):
         "use_groq": st.session_state.is_groq_model,
         "use_cloud": st.session_state.is_cloud_model,
         "sql_context": sql_context,
-        "groq_model": selected_profile.get("groq_model", "llama-3.3-70b-versatile"),
+        "groq_model": selected_profile.get("groq_model", GROQ_MODEL),
         "was_reformed": was_reformed,
     }
 
@@ -492,6 +499,7 @@ def handle_question(question: str):
                 st.session_state.sql_conversation_history[-10:]
             )
 
+    result["warning"] = warning
     return result
 
 
@@ -517,7 +525,9 @@ if prompt := st.chat_input(
             if not LANGCHAIN_AVAILABLE:
                 st.error("⚠️ LangChain no está instalado")
             elif not st.session_state.langchain_chat:
-                st.error("⚠️ Chat no inicializado. Verificá GOOGLE_API_KEY en .env")
+                st.error(
+                    "⚠️ Chat no inicializado. Verificá la API key del modelo elegido"
+                )
             else:
                 with st.spinner("💬 Pensando..."):
                     try:
@@ -562,6 +572,7 @@ if prompt := st.chat_input(
                 "cached": result.get("cached", False),
                 "rag_examples": result.get("rag_examples", []),
                 "error": result.get("error"),
+                "warning": result.get("warning"),
             }
             st.session_state.messages.append(msg_data)
 

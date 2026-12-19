@@ -235,9 +235,9 @@ La aplicación se abrirá en el navegador en `http://localhost:8501`
 | `fast` | deepseek-coder-1.7b | Modelo local rápido |
 | `stable` | deepseek-coder-1.3b | Modelo local estable |
 | `qwen` | qwen-1.7b | Modelo local alternativo |
-| `groq` | groq/compound-mini | Groq Cloud - Rápido (LPU) |
-| `cloud-qwen` | qwen3-coder-next:cloud | Qwen3 Cloud (80B MoE) |
-| `cloud-deepseek` | deepseek-v3.1:671b-cloud | DeepSeek Cloud (671B) |
+| `groq` | openai/gpt-oss-120b | Groq Cloud (predeterminado) |
+
+Las preguntas de seguimiento las reescribe siempre Groq, con el modelo `REFORMULATOR_MODEL` de `app/config.py`.
 
 ### Obtener API Key de Groq
 
@@ -291,7 +291,7 @@ LangChain permite tener **memoria conversacional** sin aumentar los tokens del p
 | Modo | Descripción | Modelo |
 |------|-------------|--------|
 | **SQL** | Genera consultas SQL a la base de datos | Groq/Ollama |
-| **Chat Libre** | Conversación normal con memoria | Gemini 1.5 Flash |
+| **Chat Libre** | Conversación normal con memoria | Groq (predeterminado), Ollama local o Gemini |
 
 ### Cómo Usar Chat Libre
 

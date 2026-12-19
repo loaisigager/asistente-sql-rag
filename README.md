@@ -50,7 +50,7 @@ flowchart LR
   - un filtro que solo deja pasar una consulta `SELECT` o `WITH`;
   - una conexión a SQLite en modo de solo lectura. Si el filtro fallara, la base igual rechaza la escritura.
 - **Caché de planes:** una pregunta ya resuelta no vuelve a llamar al modelo.
-- **Seguimiento de conversación:** "¿y en abril?" se reformula usando la pregunta anterior.
+- **Seguimiento de conversación:** un segundo paso con Groq reescribe "¿y en abril?" como pregunta completa, y el modelo que genera el SQL recibe además el turno anterior. Si la reescritura falla, la interfaz lo avisa.
 
 ## Evaluación de modelos
 
@@ -88,7 +88,7 @@ python eval/evaluar_modelos.py --sin-rag-tambien --modelos openai/gpt-oss-120b
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env              # GROQ_API_KEY si vas a usar Groq
+cp .env.example .env              # GROQ_API_KEY: la usa la interfaz web por defecto
 python database/crear_bd_demo.py
 
 cd app
@@ -105,11 +105,12 @@ pip install -r requirements-test.txt
 pytest -q
 ```
 
-25 pruebas, sin llamar a ningún modelo:
+39 pruebas, sin llamar a ningún modelo:
 
 - el filtro de SQL (lo que deja pasar y lo que bloquea);
 - que la API no pueda escribir aunque se salte la validación;
 - la clave de la caché;
+- el seguimiento de conversación: qué turno se usa como contexto y qué pasa si la reescritura falla;
 - la consistencia y reproducibilidad de la base sintética.
 
 Corren en GitHub Actions en cada push.

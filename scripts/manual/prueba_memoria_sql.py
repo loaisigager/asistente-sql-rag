@@ -78,7 +78,7 @@ def test_sql_memory():
             from chat_langchain import LangChainChat
             from langchain_core.messages import HumanMessage, SystemMessage
 
-            temp_chat = LangChainChat(model="qwen3-coder-next:cloud", memory_k=2)
+            temp_chat = LangChainChat(memory_k=2)
 
             reformulate_prompt = f"""Eres un asistente que ayuda a reformular preguntas para consultas SQL.
 

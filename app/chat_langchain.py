@@ -5,10 +5,17 @@ from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_core.language_models import BaseChatModel
 
+try:
+    from .config import GROQ_MODEL
+    from .infra.groq_client import groq_chat
+except ImportError:
+    from config import GROQ_MODEL
+    from infra.groq_client import groq_chat
+
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(project_root, ".env"))
 
-DEFAULT_MODEL = "qwen3-coder-next:cloud"  # Default cloud model
+DEFAULT_MODEL = GROQ_MODEL
 MEMORY_K = 3  # Ventana de las últimas 3 interacciones (usuario + asistente)
 
 
@@ -24,6 +31,22 @@ def _create_ollama_llm(model: str) -> BaseChatModel:
         return ChatOllama(model=model, temperature=0.1)
 
 
+class GroqLLM:
+    """Groq con la misma interfaz invoke() que usan los modelos de LangChain."""
+
+    ROLES = {"system": "system", "human": "user", "ai": "assistant"}
+
+    def __init__(self, model: str):
+        self.model = model
+
+    def invoke(self, messages: list) -> str:
+        return groq_chat(
+            [{"role": self.ROLES[m.type], "content": m.content} for m in messages],
+            model=self.model,
+            max_tokens=2000,
+        )
+
+
 class LangChainChat:
     def __init__(
         self,
@@ -33,15 +56,12 @@ class LangChainChat:
     ):
         self.model = model
         self.memory_k = memory_k
-        self.llm: BaseChatModel
+        self.llm: BaseChatModel | GroqLLM
 
-        # Check if using Ollama (local or cloud)
-        self.use_ollama = model.startswith("ollama://") or ":" in model
-
-        # Check if using Ollama cloud
-        self.use_ollama_cloud = model.endswith(":cloud")
-
-        if self.use_ollama:
+        if model == GROQ_MODEL:
+            print(f"🔹 LangChainChat: Usando Groq modelo {model}")
+            self.llm = GroqLLM(model)
+        elif not model.startswith("gemini"):
             # Extract model name if using ollama:// prefix
             if model.startswith("ollama://"):
                 self.ollama_model = model.replace("ollama://", "")
@@ -51,9 +71,6 @@ class LangChainChat:
             print(
                 f"🔹 LangChainChat: Inicializando con Ollama modelo {self.ollama_model}"
             )
-
-            if self.use_ollama_cloud:
-                print(f"☁️ Usando Ollama Cloud (modelo: {self.ollama_model})")
 
             self.llm = _create_ollama_llm(self.ollama_model)
             print("✅ LangChainChat: ChatOllama inicializado correctamente")

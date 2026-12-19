@@ -1,40 +1,48 @@
 """Servicio de reformulación de preguntas con contexto."""
 
-import sys
-import os
+from typing import Any
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from chat_langchain import LangChainChat
-from langchain_core.messages import HumanMessage, SystemMessage
+try:
+    from ..config import REFORMULATOR_MODEL
+    from ..infra.groq_client import groq_chat
+except ImportError:  # Streamlit importa services como paquete principal
+    from config import REFORMULATOR_MODEL
+    from infra.groq_client import groq_chat
 
 
-def reformulate_with_context(question: str, history: list, model: str) -> str:
+class ReformulationError(RuntimeError):
+    """El modelo que reescribe las preguntas de seguimiento no respondió."""
+
+
+def reformulate_with_context(
+    question: str,
+    history: list,
+    model: str = REFORMULATOR_MODEL,
+    client: Any = None,
+) -> str:
     """Reformula una pregunta usando el historial de conversación.
 
     Args:
         question: Pregunta actual del usuario
         history: Historial de conversación (lista de dicts con 'role' y 'content')
-        model: Nombre del modelo a usar
+        model: Modelo de Groq a usar
+        client: Cliente de Groq ya creado (para pruebas)
 
     Returns:
-        Pregunta reformulada o original si no hay contexto
+        Pregunta reformulada, o la original si no hay historial
+
+    Raises:
+        ReformulationError: si el modelo falla o no devuelve texto
     """
     if not history:
-        print("🔹 Reformulación: Sin historial, retornando pregunta original")
         return question
 
-    try:
-        # Construir historial en formato legible
-        history_text = "\n".join(
-            f"{'Usuario' if m['role'] == 'user' else 'Asistente'}: {m['content']}"
-            for m in history[-6:]
-        )
+    history_text = "\n".join(
+        f"{'Usuario' if m['role'] == 'user' else 'Asistente'}: {m['content']}"
+        for m in history[-6:]
+    )
 
-        print(f"🔹 Reformulación: Historial ({len(history)} mensajes):")
-        for m in history[-3:]:
-            print(f"   - {m['role']}: {m['content'][:80]}...")
-
-        prompt = f"""Historial de conversación:
+    prompt = f"""Historial de conversación:
 {history_text}
 
 Pregunta actual del usuario: {question}
@@ -49,29 +57,22 @@ Ejemplos:
 
 Solo devuelve la pregunta reformulada, sin explicaciones."""
 
-        print(f"🔹 Reformulación: Usando modelo {model}")
-
-        temp_chat = LangChainChat(model=model, memory_k=2)
-        response = temp_chat.llm.invoke(
+    print(f"🔹 Reformulación: Usando modelo {model}")
+    try:
+        result = groq_chat(
             [
-                SystemMessage(
-                    content="Eres un asistente que reformula preguntas SQL con contexto. Devuelve SOLO la pregunta reformulada."
-                ),
-                HumanMessage(content=prompt),
-            ]
+                {
+                    "role": "system",
+                    "content": "Eres un asistente que reformula preguntas SQL con contexto. Devuelve SOLO la pregunta reformulada.",
+                },
+                {"role": "user", "content": prompt},
+            ],
+            model=model,
+            client=client,
         )
-
-        result = response.content if hasattr(response, "content") else response
-        result_str = str(result).strip()
-
-        if result_str and result_str != question.strip():
-            print(f"🔹 Reformulación: '{question}' → '{result_str}'")
-            return result_str
-        else:
-            print("🔹 Reformulación: Sin cambios, retornando original")
-            return question
-
     except Exception as e:
-        print(f"⚠️ No se pudo reformular: {e}")
+        raise ReformulationError(str(e)) from e
 
-    return question
+    if not result:
+        raise ReformulationError("el modelo devolvió una respuesta vacía")
+    return result

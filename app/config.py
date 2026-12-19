@@ -14,6 +14,11 @@ PAGE_CONFIG: dict[str, Any] = {
 }
 
 USE_RAG = True
+
+# Modelos de Groq: uno genera el SQL y otro reescribe las preguntas de seguimiento
+GROQ_MODEL = "openai/gpt-oss-120b"
+REFORMULATOR_MODEL = "openai/gpt-oss-120b"
+
 MODEL_PROFILES = {
     "fast": {
         "model_name": "deepseek-coder-1.7b-instruct",
@@ -31,23 +36,12 @@ MODEL_PROFILES = {
         "is_cloud": False,
     },
     "groq": {
-        "model_name": "openai/gpt-oss-120b",
+        "model_name": GROQ_MODEL,
         "modelfile": None,
         "is_cloud": True,
         "is_groq": True,
+        "groq_model": GROQ_MODEL,
         "description": "Groq Cloud - GPT-OSS 120B",
-    },
-    "cloud-qwen": {
-        "model_name": "qwen3-coder-next:cloud",
-        "modelfile": None,
-        "is_cloud": True,
-        "description": "Qwen3 Coder Next Cloud (80B MoE, 3B activos)",
-    },
-    "cloud-deepseek": {
-        "model_name": "deepseek-v3.1:671b-cloud",
-        "modelfile": None,
-        "is_cloud": True,
-        "description": "DeepSeek V3.1 Cloud (671B)",
     },
 }
 
@@ -59,22 +53,9 @@ DEFAULTS: dict[str, Any] = {
     "use_rag": USE_RAG,
     "prompt_mode": "minimal",
     "groq_configured": False,
-    "selected_model_key": "fast",
+    "selected_model_key": "groq",
     "is_groq_model": False,
     "is_cloud_model": False,
     "langchain_chat": None,
-    "chat_model_key": "qwen-cloud",
-}
-
-CHAT_MODELS = {
-    "qwen-cloud": {
-        "name": "Ollama Cloud (qwen3-coder-next:cloud)",
-        "model": "qwen3-coder-next:cloud",
-        "requires_api_key": False,
-    },
-    "deepseek-local": {
-        "name": "Ollama Local (deepseek-coder-1.7b-instruct)",
-        "model": "deepseek-coder-1.7b-instruct",
-        "requires_api_key": False,
-    },
+    "chat_model_key": "groq",
 }

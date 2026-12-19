@@ -13,6 +13,7 @@ import sqlite3
 from typing import Any, cast
 
 try:
+    from config import GROQ_MODEL, MODEL_PROFILES
     from application.query_pipeline import QueryRuntimeConfig, SQLQueryPipeline
     from domain.parameter_extractor import ParameterExtractor
     from domain.prompt_builder import build_prompt as _build_prompt_impl
@@ -34,10 +35,12 @@ try:
         validate_sql_for_question as _validate_sql_for_question_impl,
     )
     from infra.cache_repository import SQLCacheRepository
+    from infra.groq_client import load_groq_api_key, save_groq_api_key
     from infra.llm_client import SQLLLMClient
     from infra.ollama_health import check_ollama_connection as check_ollama_health
     from infra.rag_manager import RAG_AVAILABLE, SQLRAGManager
 except ImportError:
+    from .config import GROQ_MODEL, MODEL_PROFILES
     from .application.query_pipeline import QueryRuntimeConfig, SQLQueryPipeline
     from .domain.parameter_extractor import ParameterExtractor
     from .domain.prompt_builder import build_prompt as _build_prompt_impl
@@ -59,6 +62,7 @@ except ImportError:
         validate_sql_for_question as _validate_sql_for_question_impl,
     )
     from .infra.cache_repository import SQLCacheRepository
+    from .infra.groq_client import load_groq_api_key, save_groq_api_key
     from .infra.llm_client import SQLLLMClient
     from .infra.ollama_health import check_ollama_connection as check_ollama_health
     from .infra.rag_manager import RAG_AVAILABLE, SQLRAGManager
@@ -95,51 +99,10 @@ OLLAMA_TIMEOUT = 900
 OLLAMA_CLOUD_TIMEOUT = 120
 USE_RAG = True
 PROMPT_MODE = "minimal"
-USE_CLOUD = False
 USE_GROQ = False
-GROQ_MODEL = "llama-3.3-70b-versatile"
-GROQ_CONFIG_PATH = os.path.expanduser("~/.groq_config")
 
 os.environ["OMP_NUM_THREADS"] = "4"
 os.environ["OLLAMA_NUM_THREAD"] = "4"
-
-MODEL_PROFILES = {
-    "fast": {
-        "model_name": "deepseek-coder-1.7b-instruct",
-        "modelfile": "modelfiles/deepseek-coder-1.7b.Modelfile",
-        "is_cloud": False,
-    },
-    "stable": {
-        "model_name": "deepseek-coder-1.3b-instruct",
-        "modelfile": "modelfiles/deepseek-coder-1.3b.Modelfile",
-        "is_cloud": False,
-    },
-    "qwen": {
-        "model_name": "qwen-1.7b",
-        "modelfile": "modelfiles/qwen-1.7b.Modelfile",
-        "is_cloud": False,
-    },
-    "groq": {
-        "model_name": "llama-3.3-70b-versatile",
-        "modelfile": None,
-        "is_cloud": True,
-        "is_groq": True,
-        "groq_model": "llama-3.3-70b-versatile",
-        "description": "Groq Cloud - Llama 3.3 70B Versatile",
-    },
-    "cloud-qwen": {
-        "model_name": "qwen3-coder-next:cloud",
-        "modelfile": None,
-        "is_cloud": True,
-        "description": "Qwen3 Coder Next Cloud (80B MoE, 3B activos)",
-    },
-    "cloud-deepseek": {
-        "model_name": "deepseek-v3.1:671b-cloud",
-        "modelfile": None,
-        "is_cloud": True,
-        "description": "DeepSeek V3.1 Cloud (671B)",
-    },
-}
 
 _CACHE_REPOSITORY = SQLCacheRepository(SQL_CACHE_PATH)
 _QUERY_PIPELINE: SQLQueryPipeline | None = None
@@ -348,40 +311,14 @@ def process_question_structured(
     )
 
 
-def load_groq_api_key() -> str | None:
-    api_key = os.environ.get("GROQ_API_KEY")
-    if api_key:
-        return api_key
-
-    if os.path.exists(GROQ_CONFIG_PATH):
-        try:
-            with open(GROQ_CONFIG_PATH, "r") as f:
-                api_key = f.read().strip()
-                if api_key:
-                    return api_key
-        except Exception:
-            pass
-    return None
-
-
-def save_groq_api_key(api_key: str) -> bool:
-    try:
-        with open(GROQ_CONFIG_PATH, "w") as f:
-            f.write(api_key.strip())
-        os.chmod(GROQ_CONFIG_PATH, 0o600)
-        print(f"✅ API key guardada en {GROQ_CONFIG_PATH}")
-        return True
-    except Exception as e:
-        print(f"❌ Error guardando API key: {e}")
-        return False
-
-
 # ============================================================
 # CLI
 # ============================================================
 
 
 def main() -> None:
+    global USE_RAG, MODEL_NAME, PROMPT_MODE, USE_GROQ, GROQ_MODEL
+
     parser = argparse.ArgumentParser(description="Asistente SQL (RAG opcional)")
     parser.add_argument("--no-rag", dest="no_rag", action="store_true")
     parser.add_argument("--model", dest="model")
@@ -391,21 +328,13 @@ def main() -> None:
         choices=["full", "schema", "minimal", "qwen", "cloud", "groq"],
         default="minimal",
     )
-    parser.add_argument("--cloud", action="store_true")
-    parser.add_argument(
-        "--cloud-model",
-        dest="cloud_model",
-        choices=["qwen3-coder-next:cloud", "deepseek-v3.1:671b-cloud"],
-    )
     parser.add_argument("--groq", action="store_true")
     parser.add_argument(
         "--groq-model",
         dest="groq_model",
-        default="openai/gpt-oss-120b",
+        default=GROQ_MODEL,
     )
     args = parser.parse_args()
-
-    global USE_RAG, MODEL_NAME, PROMPT_MODE, USE_CLOUD, USE_GROQ, GROQ_MODEL
 
     if args.no_rag:
         USE_RAG = False
@@ -447,46 +376,27 @@ def main() -> None:
             print("✅ API key cargada desde configuración")
             os.environ["GROQ_API_KEY"] = api_key
 
-    if args.cloud or args.cloud_model:
-        USE_CLOUD = True
-        if args.cloud_model:
-            MODEL_NAME = args.cloud_model
-            selected_profile = (
-                "cloud-qwen" if "qwen" in args.cloud_model else "cloud-deepseek"
-            )
-        else:
-            MODEL_NAME = "qwen3-coder-next:cloud"
-            selected_profile = "cloud-qwen"
-        print(f"☁️ Modo CLOUD activado: {MODEL_NAME}")
-    else:
-        selected_profile = None
-        user_provided_model = args.model is not None
-        if args.model:
-            for key, value in MODEL_PROFILES.items():
-                profile = cast(dict[str, Any], value)
-                if args.model == key or args.model == profile.get("model_name"):
-                    selected_profile = key
-                    MODEL_NAME = cast(str, profile.get("model_name"))
-                    break
-            if selected_profile is None:
-                MODEL_NAME = args.model
-        if selected_profile is None and not user_provided_model:
-            prompt_mode_map = {
-                "minimal": "fast",
-                "full": "stable",
-                "schema": "stable",
-                "qwen": "qwen",
-                "groq": "groq",
-            }
-            selected_profile = prompt_mode_map.get(PROMPT_MODE, "fast")
-            selected_profile_key = cast(str, selected_profile)
-            selected_profile_data = cast(
-                dict[str, Any], MODEL_PROFILES.get(selected_profile_key, {})
-            )
-            MODEL_NAME = cast(
-                str,
-                selected_profile_data.get("model_name", MODEL_NAME),
-            )
+    selected_profile = None
+    user_provided_model = args.model is not None
+    if args.model:
+        for key, value in MODEL_PROFILES.items():
+            profile = cast(dict[str, Any], value)
+            if args.model == key or args.model == profile.get("model_name"):
+                selected_profile = key
+                MODEL_NAME = cast(str, profile.get("model_name"))
+                break
+        if selected_profile is None:
+            MODEL_NAME = args.model
+    if selected_profile is None and not user_provided_model:
+        prompt_mode_map = {
+            "minimal": "fast",
+            "full": "stable",
+            "schema": "stable",
+            "qwen": "qwen",
+            "groq": "groq",
+        }
+        selected_profile = prompt_mode_map.get(PROMPT_MODE, "fast")
+        MODEL_NAME = cast(str, MODEL_PROFILES[selected_profile]["model_name"])
 
     selected_profile_key = selected_profile if isinstance(selected_profile, str) else ""
     selected_profile_data = cast(
