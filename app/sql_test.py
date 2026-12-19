@@ -87,7 +87,7 @@ MODEL_NAME = "deepseek-coder-1.7b-instruct"
 FAST_MODE = True
 STRICT_FALLBACK = True
 FAST_MAX_TOKENS = 250
-STRICT_MAX_TOKENS = 700
+STRICT_MAX_TOKENS = 2000  # con 700, las consultas con WITH llegaban cortadas
 
 SQL_CACHE_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "sql_plan_cache.json"

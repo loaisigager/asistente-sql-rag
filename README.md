@@ -105,11 +105,13 @@ pip install -r requirements-test.txt
 pytest -q
 ```
 
-39 pruebas, sin llamar a ningún modelo:
+51 pruebas, sin llamar a ningún modelo:
 
 - el filtro de SQL (lo que deja pasar y lo que bloquea);
 - que la API no pueda escribir aunque se salte la validación;
 - la clave de la caché;
+- que filtrar por la categoría «res» no incluya «refrescos»;
+- que cada sesión tenga su propio historial;
 - el seguimiento de conversación: qué turno se usa como contexto y qué pasa si la reescritura falla;
 - la consistencia y reproducibilidad de la base sintética.
 

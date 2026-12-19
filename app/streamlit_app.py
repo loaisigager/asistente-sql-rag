@@ -8,7 +8,7 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from components.message import render_message
-from config import DEFAULTS, GROQ_MODEL, PAGE_CONFIG, REFORMULATOR_MODEL
+from config import GROQ_MODEL, PAGE_CONFIG, REFORMULATOR_MODEL, default_state
 from domain.conversation import build_follow_up_context
 from services.database import get_all_tables, get_connection
 from services.reformulator import ReformulationError, reformulate_with_context
@@ -116,7 +116,7 @@ def call_fastapi_reformulate(
 
 st.set_page_config(**PAGE_CONFIG)
 
-for key, default in DEFAULTS.items():
+for key, default in default_state().items():
     if key not in st.session_state:
         st.session_state[key] = default
 

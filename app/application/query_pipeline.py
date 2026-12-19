@@ -25,6 +25,7 @@ try:
         fix_sql_join_products,
         format_sql,
         postprocess_sql,
+        use_exact_category_names,
         validate_sql_columns,
         validate_sql_for_question,
     )
@@ -44,6 +45,7 @@ except ImportError:  # pragma: no cover - soporte cuando se importa como paquete
         fix_sql_join_products,
         format_sql,
         postprocess_sql,
+        use_exact_category_names,
         validate_sql_columns,
         validate_sql_for_question,
     )
@@ -101,6 +103,17 @@ class SQLQueryPipeline:
         print(f"\n{'=' * 70}\n🔹 PROCESANDO CONSULTA\n{'=' * 70}")
         print(f"❓ {question}")
 
+        categories: list[str] = []
+        if "categorias" in all_tables:
+            cursor.execute("SELECT nombre FROM categorias")
+            categories = [row[0] for row in cursor.fetchall() if row[0]]
+
+        def exact_categories(sql: str) -> str:
+            fixed = use_exact_category_names(sql, categories)
+            if fixed != sql:
+                print("🔧 Filtro de categoría: LIKE → nombre exacto")
+            return fixed
+
         cache = self.cache_repository.load()
         month_names = list(getattr(self.parameter_extractor, "MESES", {}).keys())
         key = self.cache_repository.normalize_question(question, month_names)
@@ -108,7 +121,7 @@ class SQLQueryPipeline:
         if key in cache:
             print("⚡ SQL PLAN CACHE HIT")
             start_time = time.time()
-            result["sql"] = cache[key]["sql"]
+            result["sql"] = exact_categories(cache[key]["sql"])
             result["cached"] = True
             try:
                 result["df"] = pd.read_sql_query(result["sql"], cursor.connection)
@@ -277,6 +290,8 @@ class SQLQueryPipeline:
                 sql = enforce_safe_sql(sql)
                 sql = fix_sql_join_products(sql, tables)
                 sql = fix_sql_categories(sql, tables)
+
+            sql = exact_categories(sql)
 
             start_time = time.time()
             df = pd.read_sql_query(sql, cursor.connection)

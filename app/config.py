@@ -1,6 +1,7 @@
 """Configuración centralizada de la aplicación."""
 
 import os
+from copy import deepcopy
 from typing import Any
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -59,3 +60,12 @@ DEFAULTS: dict[str, Any] = {
     "langchain_chat": None,
     "chat_model_key": "groq",
 }
+
+
+def default_state() -> dict[str, Any]:
+    """Estado inicial de una sesión, con sus propias listas.
+
+    Streamlit importa este módulo una sola vez para todas las sesiones: si se
+    entregan las listas de DEFAULTS, todas comparten los mismos mensajes.
+    """
+    return deepcopy(DEFAULTS)

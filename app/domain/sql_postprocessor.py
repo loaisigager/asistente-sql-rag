@@ -27,9 +27,13 @@ _STRINGS_RE = re.compile(r"'(?:[^']|'')*'")
 
 
 def extract_sql(text: str) -> str | None:
-    """Extrae el primer SELECT terminado en ';' desde texto libre."""
+    """Extrae la primera consulta SELECT o WITH terminada en ';' desde texto libre."""
     clean_text = re.sub(r"```sql|```", "", text)
-    match = re.search(r"(SELECT.*?;)", clean_text, re.I | re.S)
+    match = re.search(
+        r"((?:\bWITH\s+(?:RECURSIVE\s+)?\w+\s*(?:\([^)]*\)\s*)?AS\s*\(|SELECT).*?;)",
+        clean_text,
+        re.I | re.S,
+    )
     return match.group(1).strip() if match else None
 
 
@@ -134,6 +138,35 @@ def fix_sql_categories(sql: str, tables: list[str]) -> str:
             )
 
     return sql
+
+
+def use_exact_category_names(sql: str, categories: list[str]) -> str:
+    """Cambia LIKE por igualdad cuando el texto es el nombre completo de una categoría.
+
+    LIKE '%res%' también coincide con 'refrescos' y suma ventas que no son de res.
+    Las búsquedas parciales y los filtros sobre otras tablas quedan como estaban.
+    """
+    names = {name.lower(): name for name in categories}
+    aliases = {"categorias"}
+    for alias in re.findall(
+        r"\b(?:FROM|JOIN)\s+categorias\s+(?:AS\s+)?(\w+)", sql, re.IGNORECASE
+    ):
+        if alias.lower() not in {"on", "join", "where", "group", "order", "limit"}:
+            aliases.add(alias)
+
+    def _exact(match: re.Match[str]) -> str:
+        name = names.get(match.group("text").strip().lower())
+        if name is None:
+            return match.group(0)
+        return f"{match.group('column')} = '{name}' COLLATE NOCASE"
+
+    return re.sub(
+        rf"(?P<column>\b(?:{'|'.join(map(re.escape, sorted(aliases)))})\.nombre)"
+        r"\s+LIKE\s+'%?(?P<text>[^'%]+)%?'(?:\s+COLLATE\s+NOCASE)?",
+        _exact,
+        sql,
+        flags=re.IGNORECASE,
+    )
 
 
 def postprocess_sql(

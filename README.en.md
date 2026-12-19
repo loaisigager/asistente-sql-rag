@@ -111,11 +111,13 @@ pip install -r requirements-test.txt
 pytest -q
 ```
 
-39 tests, none of which call a model. They check:
+51 tests, none of which call a model. They check:
 
 - the SQL filter (what it allows and what it blocks);
 - that the API can't write even when validation is skipped;
 - the cache key;
+- that filtering by the "res" (beef) category doesn't include "refrescos" (soft drinks);
+- that each session keeps its own history;
 - conversation follow-ups: which turn is used as context and what happens when the rewrite fails;
 - the synthetic database's consistency and reproducibility.
 

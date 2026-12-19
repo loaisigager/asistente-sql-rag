@@ -33,6 +33,22 @@ def test_extrae_el_sql_de_una_respuesta_con_markdown():
     assert extract_sql(texto) == "SELECT nombre FROM products LIMIT 5;"
 
 
+@pytest.mark.parametrize("sql", [
+    "WITH t AS (SELECT 1 AS x) SELECT x FROM t;",
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 3), m AS (SELECT 2) SELECT i FROM n;",
+])
+def test_extrae_consultas_con_with(sql):
+    assert extract_sql(f"```sql\n{sql}\n```") == sql
+
+
+def test_with_fuera_del_sql_no_confunde():
+    assert extract_sql("Here is a query with a filter: SELECT 1;") == "SELECT 1;"
+
+
+def test_una_consulta_cortada_no_se_ejecuta():
+    assert extract_sql("```sql\nWITH t AS (SELECT 1 AS x) SELECT") is None
+
+
 def test_sin_select_no_hay_sql():
     assert extract_sql("No puedo responder eso.") is None
 
