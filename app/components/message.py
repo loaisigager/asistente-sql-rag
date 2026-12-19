@@ -14,6 +14,9 @@ def render_message(msg: dict) -> None:
     else:
         st.markdown(msg["content"])
 
+    if msg.get("warning"):
+        st.warning(f"⚠️ {msg['warning']}")
+
     if msg.get("sql"):
         with st.expander("📝 **SQL Generado**", expanded=True):
             col1, col2 = st.columns([6, 1])

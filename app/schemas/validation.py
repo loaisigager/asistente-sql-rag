@@ -2,6 +2,8 @@ from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
+from ..config import GROQ_MODEL, REFORMULATOR_MODEL
+
 
 class SQLGenerateRequest(BaseModel):
     question: str = Field(..., description="Pregunta en lenguaje natural")
@@ -28,10 +30,8 @@ class SQLQueryRequest(BaseModel):
         description="Modo de prompt: minimal, full, schema, qwen, cloud, groq",
     )
     use_groq: bool = Field(default=False, description="Usar Groq en lugar de Ollama")
-    use_cloud: bool = Field(default=False, description="Usar modelo cloud de Ollama")
-    groq_model: str = Field(
-        default="openai/gpt-oss-120b", description="Modelo Groq a usar"
-    )
+    use_cloud: bool = Field(default=False, description="Usar un modelo en la nube")
+    groq_model: str = Field(default=GROQ_MODEL, description="Modelo Groq a usar")
     sql_context: Optional[Dict[str, Any]] = Field(
         default=None, description="Contexto conversacional para follow-ups"
     )
@@ -68,7 +68,8 @@ class SQLReformulateRequest(BaseModel):
     question: str = Field(..., description="Pregunta actual del usuario")
     history: List[Dict[str, str]] = Field(..., description="Historial de conversación")
     model: str = Field(
-        default="qwen3-coder-next:cloud", description="Modelo a usar para reformulación"
+        default=REFORMULATOR_MODEL,
+        description="Modelo de Groq a usar para reformulación",
     )
 
 

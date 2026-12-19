@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import time
 from typing import Any, Callable, cast
 
 import requests
+
+from .groq_client import load_groq_api_key
 
 
 class SQLLLMClient:
@@ -155,10 +156,10 @@ class SQLLLMClient:
             print("❌ Groq no está instalado. Ejecuta: pip install groq")
             return ""
 
-        api_key = os.environ.get("GROQ_API_KEY")
+        api_key = load_groq_api_key()
         if not api_key:
             print(
-                "❌ GROQ_API_KEY no configurada. Usa --groq-api-key o exporta GROQ_API_KEY"
+                "❌ GROQ_API_KEY no configurada. Expórtala o guárdala desde la interfaz"
             )
             return ""
 

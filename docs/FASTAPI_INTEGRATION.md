@@ -51,8 +51,7 @@ Este documento describe la integración de FastAPI como backend para el proyecto
 │  │                                                         │   │
 │  │  Proveedores soportados:                               │   │
 │  │  • Ollama Local (deepseek-coder-1.7b-instruct)       │   │
-│  │  • Ollama Cloud (qwen3-coder-next:cloud)              │   │
-│  │  • Groq (llama-3.3-70b-versatile)                    │   │
+│  │  • Groq (openai/gpt-oss-120b)                        │   │
 │  └────────────────────────────┬────────────────────────────┘   │
 │                               │                                  │
 │                               ▼                                  │
@@ -190,7 +189,7 @@ Request:
   "prompt_mode": "minimal",
   "use_groq": false,
   "use_cloud": false,
-  "groq_model": "llama-3.3-70b-versatile",
+  "groq_model": "openai/gpt-oss-120b",
   "sql_context": null,
   "validate_before_execute": true
 }
@@ -212,7 +211,7 @@ Response:
   "rag_examples": [...],
   "cached": false,
   "execution_time": 1.23,
-  "model_used": "llama-3.3-70b-versatile",
+  "model_used": "openai/gpt-oss-120b",
   "error": null
 }
 ```
@@ -228,7 +227,7 @@ Request:
     {"role": "user", "content": "Ventas de pollo"},
     {"role": "assistant", "content": "SQL: SELECT... (7595 ventas)"}
   ],
-  "model": "qwen3-coder-next:cloud"
+  "model": "openai/gpt-oss-120b"
 }
 ```
 
@@ -238,7 +237,7 @@ Response:
   "original_question": "ahora de res",
   "reformulated_question": "Ventas de res",
   "was_reformed": true,
-  "model_used": "qwen3-coder-next:cloud"
+  "model_used": "openai/gpt-oss-120b"
 }
 ```
 
@@ -247,8 +246,7 @@ Response:
 | Modelo | Provider | Tipo | Descripción |
 |--------|----------|------|-------------|
 | `deepseek-coder-1.7b-instruct` | Ollama | Local | Modelo pequeño, rápido |
-| `qwen3-coder-next:cloud` | Ollama | Cloud | Modelo grande en la nube |
-| `llama-3.3-70b-versatile` | Groq | Cloud | Modelo rápido de Groq |
+| `openai/gpt-oss-120b` | Groq | Cloud | Genera el SQL y reescribe las preguntas de seguimiento |
 
 ## Seguridad
 

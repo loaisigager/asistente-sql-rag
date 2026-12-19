@@ -50,7 +50,7 @@ flowchart LR
   - a filter that only lets one `SELECT` or `WITH` query through;
   - a read-only SQLite connection. If the filter ever failed, the database would still refuse the write.
 - **Plan cache:** a question that was already solved doesn't call the model again.
-- **Follow-ups:** "and in April?" is rewritten using the previous question.
+- **Follow-ups:** a second step on Groq rewrites "and in April?" as a full question, and the model that writes the SQL also gets the previous turn. If the rewrite fails, the UI says so.
 
 ## Model evaluation
 
@@ -94,7 +94,7 @@ Every name, price and quantity is made up, from a fixed seed.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env              # GROQ_API_KEY if you'll use Groq
+cp .env.example .env              # GROQ_API_KEY: the web UI uses it by default
 python database/crear_bd_demo.py
 
 cd app
@@ -111,11 +111,12 @@ pip install -r requirements-test.txt
 pytest -q
 ```
 
-25 tests, none of which call a model. They check:
+39 tests, none of which call a model. They check:
 
 - the SQL filter (what it allows and what it blocks);
 - that the API can't write even when validation is skipped;
 - the cache key;
+- conversation follow-ups: which turn is used as context and what happens when the rewrite fails;
 - the synthetic database's consistency and reproducibility.
 
 They run on GitHub Actions on every push.
