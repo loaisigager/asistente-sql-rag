@@ -1,1 +1,51 @@
-{}
+{
+  "cual fue el total en ventas de la categoria res en el a\u00f1o 2024": {
+    "tables": [
+      "ventas",
+      "products",
+      "categorias",
+      "detalle_venta"
+    ],
+    "sql": "SELECT SUM(dv.cantidad * dv.precio_unitario) AS total_ventas\nFROM detalle_venta dv\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nJOIN ventas v ON dv.venta_id = v.id\nWHERE c.nombre LIKE '%res%' COLLATE NOCASE\n  AND v.fecha BETWEEN '2024-01-01' AND '2024-12-31';"
+  },
+  "cu\u00e1l fue el total en ventas de la categor\u00eda res en el a\u00f1o 2025": {
+    "tables": [
+      "ventas",
+      "products",
+      "detalle_venta"
+    ],
+    "sql": "SELECT SUM(dv.cantidad * dv.precio_unitario) AS total_ventas\nFROM detalle_venta dv\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nJOIN ventas v ON dv.venta_id = v.id\nWHERE c.nombre LIKE '%res%' COLLATE NOCASE\n  AND v.fecha BETWEEN '2025-01-01' AND '2025-12-31';"
+  },
+  "cu\u00e1les fueron los 5 productos de la categor\u00eda res m\u00e1s vendidos": {
+    "tables": [
+      "ventas",
+      "products",
+      "detalle_venta"
+    ],
+    "sql": "SELECT p.producto_id,\n       p.nombre,\n       SUM(dv.cantidad) AS total_cantidad\nFROM detalle_venta dv\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nWHERE c.nombre LIKE '%res%' COLLATE NOCASE\nGROUP BY p.producto_id, p.nombre\nORDER BY total_cantidad DESC\nLIMIT 5;"
+  },
+  "cu\u00e1les fueron los 5 productos de res m\u00e1s vendidos del a\u00f1o 2025": {
+    "tables": [
+      "ventas",
+      "products",
+      "detalle_venta"
+    ],
+    "sql": "SELECT p.producto_id,\n       p.nombre,\n       SUM(dv.cantidad) AS total_cantidad\nFROM detalle_venta dv\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nJOIN ventas v ON dv.venta_id = v.id\nWHERE c.nombre LIKE '%res%' COLLATE NOCASE\n  AND v.fecha BETWEEN '2025-01-01' AND '2025-12-31'\nGROUP BY p.producto_id, p.nombre\nORDER BY total_cantidad DESC\nLIMIT 5;"
+  },
+  "los 5 productos de res m\u00e1s vendidos en el a\u00f1o 2024": {
+    "tables": [
+      "ventas",
+      "products",
+      "detalle_venta"
+    ],
+    "sql": "SELECT p.producto_id,\n       p.nombre,\n       SUM(dv.cantidad) AS total_cantidad\nFROM detalle_venta dv\nJOIN products p ON dv.producto_id = p.producto_id\nJOIN categorias c ON p.categoria_id = c.id\nJOIN ventas v ON dv.venta_id = v.id\nWHERE c.nombre LIKE '%res%' COLLATE NOCASE\n  AND v.fecha BETWEEN '2024-01-01' AND '2024-12-31'\nGROUP BY p.producto_id, p.nombre\nORDER BY total_cantidad DESC\nLIMIT 5;"
+  },
+  "ventas y producto m\u00e1s vendido de res en diciembre de 2024 y 2025": {
+    "tables": [
+      "ventas",
+      "products",
+      "detalle_venta"
+    ],
+    "sql": "SELECT producto_id,\n       nombre,\n       a\u00f1o_mes,\n       total_cantidad\nFROM (\n    SELECT p.producto_id,\n           p.nombre,\n           strftime('%Y-%m', v.fecha) AS a\u00f1o_mes,\n           SUM(dv.cantidad) AS total_cantidad,\n           ROW_NUMBER() OVER (\n               PARTITION BY strftime('%Y-%m', v.fecha)\n               ORDER BY SUM(dv.cantidad) DESC\n           ) AS rn\n    FROM detalle_venta dv\n    JOIN products p      ON dv.producto_id = p.producto_id\n    JOIN categorias c    ON p.categoria_id = c.id\n    JOIN ventas v        ON dv.venta_id = v.id\n    WHERE c.nombre LIKE '%res%' COLLATE NOCASE\n      AND strftime('%m', v.fecha) = '12'\n      AND strftime('%Y', v.fecha) IN ('2024','2025')\n    GROUP BY p.producto_id, p.nombre, strftime('%Y-%m', v.fecha)\n) AS ranked\nWHERE rn = 1\nORDER BY a\u00f1o_mes DESC;"
+  }
+}
